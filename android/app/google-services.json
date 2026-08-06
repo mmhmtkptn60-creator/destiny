@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "341803970287",
+    "project_id": "destiny-9b55e",
+    "storage_bucket": "destiny-9b55e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:341803970287:android:5bfb679f620e4d4a75b51a",
+        "android_client_info": {
+          "package_name": "com.kaptan.destiny"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyASsmPo3I_8ViLQFw8sbLQP1vfMfMWvbME"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
