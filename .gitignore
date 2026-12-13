@@ -1,4 +1,27 @@
+# Secrets
 .env
 *.env
-/build/
+!.env.example
+*.jks
+*.keystore
+key.properties
+android/local.properties
+
+# Flutter / Dart
 .dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+/build/
+**/build/
+
+# IDE
+.idea/
+*.iml
+
+# Crash logs
+*.log
+hs_err_pid*
+replay_pid*
+
+# Cloud Functions
+functions/node_modules/
