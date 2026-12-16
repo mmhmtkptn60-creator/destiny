@@ -4,6 +4,9 @@ import 'package:destiny/models/answer_category.dart';
 import 'package:destiny/services/history_service.dart';
 import 'package:destiny/services/analytics_service.dart';
 import 'package:destiny/services/share_service.dart';
+import 'package:destiny/services/review_service.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -46,10 +49,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: category.accentColor.withOpacity(0.15),
+        color: category.accentColor.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: category.accentColor.withOpacity(0.4),
+          color: category.accentColor.withValues(alpha: 0.4),
           width: 1,
         ),
       ),
@@ -60,11 +63,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
           const SizedBox(width: 4),
           Text(
             category.label,
-            style: TextStyle(
-              color: category.accentColor,
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppText.label.copyWith(color: category.accentColor),
           ),
         ],
       ),
@@ -73,29 +72,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFFFD700)),
-        title: const Text(
-          'History',
-          style: TextStyle(
-            color: Color(0xFFFFD700),
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: const Text('History'),
       ),
       body: _history.isEmpty
-          ? const Center(
+          ? Center(
               child: Text(
                 'No questions yet',
-                style: TextStyle(
-                  color: Colors.white70,
-                  fontSize: 16,
-                ),
+                style: AppText.body.muted,
               ),
             )
           : ListView.builder(
@@ -105,19 +90,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 return Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                   child: Container(
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF1A1B3A),
-                      borderRadius: BorderRadius.circular(15),
-                    ),
+                    decoration: AppDecorations.card,
                     child: ListTile(
                       contentPadding: const EdgeInsets.all(16),
                       title: Text(
                         question.question,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppText.body.medium,
                       ),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,10 +103,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           const SizedBox(height: 8),
                           Text(
                             question.answer,
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.7),
-                              fontSize: 14,
-                            ),
+                            style: AppText.bodySmall,
                           ),
                           const SizedBox(height: 8),
                           if (question.category != null)
@@ -138,10 +113,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             ),
                           Text(
                             _getTimeAgo(question.timestamp),
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.5),
-                              fontSize: 12,
-                            ),
+                            style: AppText.caption,
                           ),
                         ],
                       ),
@@ -160,7 +132,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               ),
                               child: const Icon(
                                 Icons.share_outlined,
-                                color: Colors.white54,
+                                color: AppColors.textSecondary,
                                 size: 20,
                               ),
                             ),
@@ -172,12 +144,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 });
                                 if (question.isFavorite) {
                                   AnalyticsService().logAnswerFavorited();
+                                  ReviewService.requestReviewOnce(trigger: 'favorite');
                                 }
                                 await HistoryService.updateQuestion(index, question);
                               },
                               child: Icon(
                                 question.isFavorite ? Icons.favorite : Icons.favorite_border,
-                                color: question.isFavorite ? Colors.red : Colors.white54,
+                                color: question.isFavorite ? AppColors.danger : AppColors.textSecondary,
                                 size: 20,
                               ),
                             ),
@@ -189,7 +162,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               },
                               child: const Icon(
                                 Icons.delete_outline,
-                                color: Colors.white54,
+                                color: AppColors.textSecondary,
                                 size: 20,
                               ),
                             ),

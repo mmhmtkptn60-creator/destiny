@@ -4,8 +4,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/services/analytics_service.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'package:destiny/theme/app_theme.dart';
 
 // ── Top-level handlers — must live outside the class ──────────────────────────
 
@@ -210,8 +212,8 @@ class NotificationService {
                   'A daily reminder from Destiny to ask your question',
               importance: Importance.high,
               priority: Priority.high,
-              icon: '@mipmap/ic_launcher',
-              color: const Color(0xFFFFD700),
+              icon: '@mipmap/app_icon',
+              color: AppColors.gold,
               enableLights: true,
               enableVibration: true,
             ),
@@ -221,7 +223,7 @@ class NotificationService {
               presentSound: true,
             ),
           ),
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           uiLocalNotificationDateInterpretation:
               UILocalNotificationDateInterpretation.absoluteTime,
           payload: 'daily_notification',
@@ -266,6 +268,26 @@ class NotificationService {
   Future<void> requestPermission() async {
     await _requestFCMPermission();
     await _getAndSaveToken();
+  }
+
+  static const String _permissionAskedKey = 'notification_permission_asked';
+
+  /// Asks for notification permission once, after the user has seen their
+  /// first answer (instead of on the very first app launch).
+  Future<void> requestPermissionAfterFirstAnswer() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_permissionAskedKey) ?? false) return;
+      await prefs.setBool(_permissionAskedKey, true);
+
+      final status = await _requestFCMPermission();
+      final granted = status == AuthorizationStatus.authorized ||
+          status == AuthorizationStatus.provisional;
+      AnalyticsService().logNotificationPermission(granted: granted);
+      if (granted) await _getAndSaveToken();
+    } catch (e) {
+      debugPrint('⚠️ requestPermissionAfterFirstAnswer error: $e');
+    }
   }
 
   Future<String?> getToken() async => await _messaging.getToken();
@@ -360,7 +382,7 @@ class NotificationService {
 
   // ── Private: Permissions ───────────────────────────────────────────────────
 
-  Future<void> _requestFCMPermission() async {
+  Future<AuthorizationStatus> _requestFCMPermission() async {
     final settings = await _messaging.requestPermission(
       alert: true,
       announcement: false,
@@ -371,17 +393,19 @@ class NotificationService {
       sound: true,
     );
     debugPrint('🔔 FCM permission: ${settings.authorizationStatus}');
+    return settings.authorizationStatus;
   }
 
   // ── Private: Local notifications init ─────────────────────────────────────
 
   Future<void> _initializeLocalNotifications() async {
     const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+        AndroidInitializationSettings('@mipmap/app_icon');
     const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
+      // Permission is requested after the first answer, not at launch.
+      requestAlertPermission: false,
       requestBadgePermission: false,
-      requestSoundPermission: true,
+      requestSoundPermission: false,
     );
 
     const initSettings = InitializationSettings(
@@ -423,7 +447,7 @@ class NotificationService {
           playSound: true,
           enableVibration: true,
           enableLights: true,
-          ledColor: Color(0xFFFFD700),
+          ledColor: AppColors.gold,
         ),
       );
     }
@@ -478,7 +502,7 @@ class NotificationService {
       importance: Importance.high,
       priority: Priority.high,
       showWhen: true,
-      icon: '@mipmap/ic_launcher',
+      icon: '@mipmap/app_icon',
     );
     const iosDetails = DarwinNotificationDetails(
       presentAlert: true,
@@ -502,8 +526,7 @@ class NotificationService {
       final token = await _messaging.getToken();
       if (token != null) {
         await _saveToken(token);
-        debugPrint('🔑 FCM Token saved (${token.substring(0, 20)}…)');
-      }
+        debugPrint('🔑 FCM Token saved');      }
     } catch (e) {
       debugPrint('❌ FCM token error: $e');
     }
@@ -513,4 +536,5 @@ class NotificationService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('fcm_token', token);
   }
+
 }

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'dart:math';
 
 class QuestionValidator {
   static const int _minLength = 3; // Tek kelimeyi engelle
@@ -58,8 +58,7 @@ class QuestionValidator {
     );
   }
 
-  static String getExampleQuestion() {
-    const List<String> examples = [
+  static const List<String> _examples = [
       "Should I take this new job opportunity?",
       "Will I find love this year?",
       "Should I move to a different city?",
@@ -69,9 +68,16 @@ class QuestionValidator {
       "Should I make this important investment?",
       "Is this the right path for my career?",
     ];
-    
-    // Return a random example
-    return examples[DateTime.now().millisecondsSinceEpoch % examples.length];
+
+  /// Returns a random example question.
+  static String getExampleQuestion() {
+    return _examples[Random().nextInt(_examples.length)];
+  }
+
+  /// Returns [count] distinct random example questions.
+  static List<String> getExampleQuestions(int count) {
+    final shuffled = List<String>.of(_examples)..shuffle();
+    return shuffled.take(count).toList();
   }
 }
 

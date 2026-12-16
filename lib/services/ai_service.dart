@@ -1,119 +1,106 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/models/answer_category.dart';
+import 'package:destiny/services/answer_pool_service.dart';
+import 'package:destiny/services/analytics_service.dart';
 
+/// Calls the `getOracleAnswer` Cloud Function.
+///
+/// The prompt lives on the server. The app only sends structured data:
+/// `{v, question, locale, name?, zodiac?, category?}`.
 class AIService {
   static final AIService _instance = AIService._internal();
-  
-  // Firebase Functions URL
-  static const String _functionUrl = 'https://getgeminiresponse-qy4rajhadq-uc.a.run.app';
-
-  factory AIService() {
-    return _instance;
-  }
-
+  factory AIService() => _instance;
   AIService._internal();
 
-  Future<String> generateResponse(String question) async {
+  /// v2 endpoint (structured input). Cloud Run URL of the `getOracleAnswer`
+  /// function in us-central1 — verify after the first deploy.
+  static const String _functionUrl =
+      'https://getoracleanswer-qy4rajhadq-uc.a.run.app';
+
+  static const int _apiVersion = 2;
+  static const Duration _timeout = Duration(seconds: 20);
+
+  static const String errorAnswer =
+      'An error occurred while consulting the AI oracle. Please try again.';
+
+  Future<String> generateResponse(
+    String question, {
+    AnswerCategory? category,
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    void fail(String type) => AnalyticsService().logAiError(
+          errorType: type,
+          latencyMs: stopwatch.elapsedMilliseconds,
+        );
+
     try {
-      debugPrint('generateResponse çağrıldı - Firebase Functions kullanılıyor');
-      
-      // Soruyu hazırla - Premium AI Oracle prompt
-      final prompt = '''
-You are the AI Oracle - a wise, mystical fortune teller who speaks with poetic wisdom.
+      final prefs = await SharedPreferences.getInstance();
+      final name = prefs.getString('user_name')?.trim();
+      final zodiac =
+          AnswerPoolService.deriveZodiac(prefs.getString('user_birthday'));
 
-RULES:
-1. Give responses that are 2-3 sentences long (20-40 words total)
-2. Use mystical, wise, and poetic language
-3. Be encouraging but mysterious
-4. Speak like an ancient oracle sharing sacred wisdom
-5. DO NOT start with "A:" or any prefix - just give the answer directly
-6. Reference cosmic elements: stars, fate, destiny, universe, path, heart, soul
+      final body = <String, Object>{
+        'v': _apiVersion,
+        'question': question.trim(),
+        'locale': PlatformDispatcher.instance.locale.toLanguageTag(),
+        if (name != null && name.isNotEmpty) 'name': name.split(' ').first,
+        if (zodiac != null) 'zodiac': zodiac,
+        if (category != null) 'category': category.toJsonValue(),
+      };
 
-TONE EXAMPLES:
-Question: "Should I take this new job?"
-Answer: "Wisdom's gates open to those who seek with intention. The path you are considering may lead to growth, but only if you trust your inner voice."
+      final response = await http
+          .post(
+            Uri.parse(_functionUrl),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(body),
+          )
+          .timeout(_timeout);
 
-Question: "Will I find love?"
-Answer: "The stars have already written your story of connection. Open your heart to the unexpected, for love often arrives when the soul is ready, not when the mind demands."
-
-Question: "Should I move abroad?"
-Answer: "Distant horizons call to those brave enough to listen. Your spirit yearns for expansion, and the universe rewards those who follow their deepest calling."
-
-Question: "Will I succeed?"
-Answer: "Success awaits those who walk with purpose and patience. The cosmos align in favor of the determined soul - trust your journey and let destiny unfold."
-
-Now provide a mystical, wise answer (2-3 sentences) for this question:
-$question
-''';
-
-      debugPrint('Firebase Functions\'a istek gönderiliyor...');
-      
-      final response = await http.post(
-        Uri.parse(_functionUrl),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'prompt': prompt,
-        }),
-      );
-
-      debugPrint('Response status: ${response.statusCode}');
-      
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final result = data['result'] as String?;
-        
+        final result = (data['result'] as String?)?.trim();
         if (result != null && result.isNotEmpty) {
-          debugPrint('Başarılı yanıt alındı!');
-          // "A:" veya "Answer:" gibi prefix'leri temizle
-          String cleanedResult = result.trim();
-          if (cleanedResult.startsWith('A:')) {
-            cleanedResult = cleanedResult.substring(2).trim();
-          } else if (cleanedResult.startsWith('Answer:')) {
-            cleanedResult = cleanedResult.substring(7).trim();
-      }
-          // Tırnak işaretlerini kaldır (başta ve sonda)
-          if (cleanedResult.startsWith('"') || cleanedResult.startsWith("'")) {
-            cleanedResult = cleanedResult.substring(1);
-          }
-          if (cleanedResult.endsWith('"') || cleanedResult.endsWith("'")) {
-            cleanedResult = cleanedResult.substring(0, cleanedResult.length - 1);
-          }
-          return cleanedResult;
-        } else {
-          debugPrint('UYARI: Boş yanıt döndü');
-          return 'The universe remains silent. Please try again.';
+          AnalyticsService()
+              .logAiLatency(latencyMs: stopwatch.elapsedMilliseconds);
+          return _clean(result);
         }
-      } else {
-        debugPrint('HATA: ${response.statusCode} - ${response.body}');
-        return 'An error occurred while consulting the oracle. Please try again.';
+        debugPrint('AIService: empty result');
+        fail('empty');
+        return errorAnswer;
       }
-    } catch (e, stackTrace) {
-      debugPrint('=== Firebase Functions HATA ===');
-      debugPrint('Hata: $e');
-      debugPrint('Stack trace: $stackTrace');
-      debugPrint('===============================');
-      
-      return 'An error occurred while consulting the AI oracle. Please try again.';
+
+      debugPrint('AIService HTTP ${response.statusCode}: ${response.body}');
+      fail('http_${response.statusCode}');
+      return errorAnswer;
+    } on TimeoutException {
+      debugPrint('AIService timeout');
+      fail('timeout');
+      return errorAnswer;
+    } catch (e) {
+      debugPrint('AIService error: $e');
+      fail('exception');
+      return errorAnswer;
     }
   }
 
-  Future<bool> isAPIKeyValid() async {
-    try {
-      final response = await http.post(
-        Uri.parse(_functionUrl),
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'prompt': 'Test connection',
-        }),
-      );
-      return response.statusCode == 200;
-    } catch (e) {
-      return false;
+  /// Defensive cleanup; the server already strips prefixes and quotes.
+  String _clean(String text) {
+    var result = text;
+    if (result.startsWith('A:')) {
+      result = result.substring(2).trim();
+    } else if (result.startsWith('Answer:')) {
+      result = result.substring(7).trim();
     }
+    if (result.startsWith('"') || result.startsWith("'")) {
+      result = result.substring(1);
+    }
+    if (result.endsWith('"') || result.endsWith("'")) {
+      result = result.substring(0, result.length - 1);
+    }
+    return result.trim();
   }
 }

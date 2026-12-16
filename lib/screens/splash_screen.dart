@@ -3,6 +3,8 @@ import 'package:destiny/screens/onboarding_screen.dart';
 import 'package:destiny/screens/ask_screen.dart';
 import 'package:destiny/services/analytics_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -39,24 +41,16 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SizedBox.expand(
+    return AppScaffold(
+      body: Center(
         child: Image.asset(
-          'assets/images/splash_screenn.png',
-          fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: Colors.black,
-              child: const Center(
-                child: Icon(
-                  Icons.auto_awesome,
-                  size: 150,
-                  color: Color(0xFFFFD700),
-              ),
-            ),
-            );
-          },
+          'assets/images/logo.png',
+          width: MediaQuery.sizeOf(context).width * 0.85,
+          errorBuilder: (context, error, stackTrace) => const Icon(
+            Icons.auto_awesome,
+            size: 150,
+            color: AppColors.gold,
+          ),
         ),
       ),
     );

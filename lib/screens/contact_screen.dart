@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'dart:math' show sin;
 import 'package:destiny/widgets/typewriter_text.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class ContactScreen extends StatefulWidget {
   const ContactScreen({super.key});
@@ -81,20 +83,9 @@ class _ContactScreenState extends State<ContactScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFFFD700)),
-        title: const Text(
-          'Contact Us',
-          style: TextStyle(
-            color: Color(0xFFFFD700),
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: const Text('Contact Us'),
       ),
       body: Column(
         children: [
@@ -119,27 +110,18 @@ class _ContactScreenState extends State<ContactScreen> {
           if (!_isChatCompleted)
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.1),
-                border: Border(
-                  top: BorderSide(
-                    color: Colors.white.withOpacity(0.2),
-                  ),
-                ),
-              ),
+              decoration: AppDecorations.bottomBar,
               child: Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _messageController,
-                      style: const TextStyle(color: Colors.white),
+                      style: AppText.body,
                       decoration: InputDecoration(
                         hintText: _userEmail == null 
                             ? 'Enter your email...'
                             : 'Type your feedback...',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withOpacity(0.5),
-                        ),
+                        hintStyle: AppText.body.muted,
                         border: InputBorder.none,
                       ),
                     ),
@@ -147,7 +129,7 @@ class _ContactScreenState extends State<ContactScreen> {
                   IconButton(
                     icon: const Icon(
                       Icons.send,
-                      color: Color(0xFFFFD700),
+                      color: AppColors.gold,
                     ),
                     onPressed: () => _handleUserMessage(_messageController.text),
                   ),
@@ -193,35 +175,20 @@ class MessageBubble extends StatelessWidget {
         children: [
           Text(
             userName,
-            style: TextStyle(
-              color: message.isUser ? Colors.white : const Color(0xFFFFD700),
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppText.bodySmall.bold.copyWith(color: message.isUser ? AppColors.textPrimary : AppColors.gold),
           ),
           const SizedBox(height: 4),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: message.isUser
-                  ? Colors.white.withOpacity(0.1)
-                  : const Color(0xFF1A1B3A),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: AppDecorations.card,
             child: message.isUser
                 ? Text(
                     message.text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                    ),
+                    style: AppText.body,
                   )
                 : TypewriterText(
                     text: message.text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                    ),
+                    style: AppText.body,
                   ),
           ),
         ],
@@ -263,21 +230,14 @@ class _TypingIndicatorState extends State<TypingIndicator>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Destiny',
-            style: TextStyle(
-              color: Color(0xFFFFD700),
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppText.bodySmall.bold.gold,
           ),
           const SizedBox(height: 4),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1A1B3A),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: AppDecorations.card,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: List.generate(3, (index) {
@@ -296,7 +256,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
                       );
                     },
                     child: const CircleAvatar(
-                      backgroundColor: Color(0xFFFFD700),
+                      backgroundColor: AppColors.gold,
                       radius: 3,
                     ),
                   ),

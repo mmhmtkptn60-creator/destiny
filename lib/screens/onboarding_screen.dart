@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:destiny/screens/setup_screen.dart';
-import 'package:destiny/services/notification_service.dart';
+import 'package:destiny/services/analytics_service.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -46,6 +48,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    AnalyticsService().logOnboardingStep(index: 0, title: _slides[0].title);
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
     super.dispose();
@@ -59,7 +67,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   Future<void> _continue() async {
-    await NotificationService().requestPermission();
+    // Notification permission is no longer asked here: it is requested
+    // after the user's first answer (AnswerScreen).
+    AnalyticsService().logOnboardingCompleted(
+      skipped: _currentPage < _slides.length - 1,
+      lastIndex: _currentPage,
+    );
     if (mounted) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(builder: (context) => const SetupScreen()),
@@ -80,8 +93,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -92,10 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 onPressed: _currentPage < _slides.length - 1 ? _continue : null,
                 child: Text(
                   _currentPage < _slides.length - 1 ? 'Skip' : '',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 15,
-                  ),
+                  style: AppText.body.muted,
                 ),
               ),
             ),
@@ -103,7 +112,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
             Expanded(
               child: PageView.builder(
                 controller: _pageController,
-                onPageChanged: (index) => setState(() => _currentPage = index),
+                onPageChanged: (index) {
+                  setState(() => _currentPage = index);
+                  AnalyticsService().logOnboardingStep(
+                    index: index,
+                    title: _slides[index].title,
+                  );
+                },
                 itemCount: _slides.length,
                 itemBuilder: (context, index) {
                   return _OnboardingPage(slide: _slides[index]);
@@ -122,8 +137,8 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   height: 8,
                   decoration: BoxDecoration(
                     color: isActive
-                        ? const Color(0xFFFFD700)
-                        : Colors.white.withValues(alpha: 0.3),
+                        ? AppColors.gold
+                        : AppColors.disabled,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 );
@@ -137,33 +152,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: _nextPage,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    minimumSize: const Size(double.infinity, 56),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    elevation: 0,
-                  ),
+                  style: ElevatedButton.styleFrom(minimumSize: const Size(double.infinity, 56)),
                   child: Text(
                     _currentPage < _slides.length - 1 ? 'Next' : 'Begin My Journey',
-                    style: const TextStyle(
-                      color: Colors.black,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppText.title.bold.onGold,
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 16),
             // ToS & Privacy
-            Text(
+            const Text(
               'By continuing you agree to our',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.5),
-                fontSize: 13,
-              ),
+              style: AppText.caption,
             ),
             const SizedBox(height: 4),
             Row(
@@ -177,21 +178,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
+                  child: Text(
                     'Terms of Service',
-                    style: TextStyle(
-                      color: Color(0xFFFFD700),
-                      fontSize: 13,
-                      decoration: TextDecoration.underline,
-                    ),
+                    style: AppText.caption.gold.copyWith(decoration: TextDecoration.underline),
                   ),
                 ),
-                Text(
+                const Text(
                   ' & ',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    fontSize: 13,
-                  ),
+                  style: AppText.caption,
                 ),
                 TextButton(
                   onPressed: () => _launchURL(
@@ -201,13 +195,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 4),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text(
+                  child: Text(
                     'Privacy Policy',
-                    style: TextStyle(
-                      color: Color(0xFFFFD700),
-                      fontSize: 13,
-                      decoration: TextDecoration.underline,
-                    ),
+                    style: AppText.caption.gold.copyWith(decoration: TextDecoration.underline),
                   ),
                 ),
               ],
@@ -255,19 +245,19 @@ class _OnboardingPage extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: [
-                  const Color(0xFFFFD700).withValues(alpha: 0.2),
-                  const Color(0xFFFFA500).withValues(alpha: 0.1),
+                  AppColors.gold.withValues(alpha: 0.2),
+                  AppColors.gold.withValues(alpha: 0.1),
                 ],
               ),
               shape: BoxShape.circle,
               border: Border.all(
-                color: const Color(0xFFFFD700).withValues(alpha: 0.4),
+                color: AppColors.gold.withValues(alpha: 0.4),
                 width: 2,
               ),
             ),
             child: Icon(
               slide.icon,
-              color: const Color(0xFFFFD700),
+              color: AppColors.gold,
               size: 56,
             ),
           ),
@@ -275,12 +265,7 @@ class _OnboardingPage extends StatelessWidget {
           // Başlık
           Text(
             slide.title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 0.3,
-            ),
+            style: AppText.display.copyWith(letterSpacing: 0.3),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 20),
@@ -295,12 +280,7 @@ class _OnboardingPage extends StatelessWidget {
     if (highlight == null || !text.contains(highlight)) {
       return Text(
         text,
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.75),
-          fontSize: 17,
-          height: 1.6,
-          fontWeight: FontWeight.w400,
-        ),
+        style: AppText.title.muted.copyWith(height: 1.6, fontWeight: FontWeight.w400),
         textAlign: TextAlign.center,
       );
     }
@@ -309,20 +289,12 @@ class _OnboardingPage extends StatelessWidget {
     return RichText(
       textAlign: TextAlign.center,
       text: TextSpan(
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.75),
-          fontSize: 17,
-          height: 1.6,
-          fontWeight: FontWeight.w400,
-        ),
+        style: AppText.title.muted.copyWith(height: 1.6, fontWeight: FontWeight.w400),
         children: [
           TextSpan(text: parts[0]),
           TextSpan(
             text: highlight,
-            style: const TextStyle(
-              color: Color(0xFFFFD700),
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppText.body.bold.gold,
           ),
           if (parts.length > 1) TextSpan(text: parts[1]),
         ],

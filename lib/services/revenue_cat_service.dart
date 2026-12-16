@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 
 class RevenueCatService {
   static final RevenueCatService _instance = RevenueCatService._internal();
@@ -26,8 +28,8 @@ class RevenueCatService {
     if (_isInitialized) return;
 
     try {
-      // Debug logları etkinleştir (test için önemli)
-      await Purchases.setLogLevel(LogLevel.debug);
+      // Verbose SDK logs only in debug builds.
+      await Purchases.setLogLevel(kDebugMode ? LogLevel.debug : LogLevel.warn);
       
       late PurchasesConfiguration configuration;
       
@@ -41,6 +43,7 @@ class RevenueCatService {
       }
 
       await Purchases.configure(configuration);
+      await _linkFirebaseAnalytics();
       
       // CustomerInfo değişikliklerini dinle
       Purchases.addCustomerInfoUpdateListener((customerInfo) {
@@ -60,6 +63,20 @@ class RevenueCatService {
       debugPrint('❌ RevenueCat Platform hatası: ${e.code} - ${e.message}');
     } catch (e) {
       debugPrint('❌ RevenueCat başlatma hatası: $e');
+    }
+  }
+
+  /// Sends the Firebase app instance id to RevenueCat so that the
+  /// RevenueCat → Firebase integration can attribute trial / renewal /
+  /// cancellation events to this user.
+  Future<void> _linkFirebaseAnalytics() async {
+    try {
+      final appInstanceId = await FirebaseAnalytics.instance.appInstanceId;
+      if (appInstanceId != null) {
+        await Purchases.setFirebaseAppInstanceId(appInstanceId);
+      }
+    } catch (e) {
+      debugPrint('⚠️ setFirebaseAppInstanceId hatası: $e');
     }
   }
 
@@ -113,7 +130,8 @@ class RevenueCatService {
     try {
       debugPrint('🛒 Satın alma başlatılıyor: ${package.storeProduct.identifier}');
       
-      CustomerInfo customerInfo = await Purchases.purchasePackage(package);
+      final purchaseResult = await Purchases.purchasePackage(package);
+      final customerInfo = purchaseResult.customerInfo;
       final entitlement = customerInfo.entitlements.all['premium_access'];
       
       if (entitlement != null && entitlement.isActive) {
@@ -124,14 +142,9 @@ class RevenueCatService {
       debugPrint('⚠️ Satın alma tamamlandı ama premium aktif değil');
       return false;
     } on PlatformException catch (e) {
-      debugPrint('❌ Satın alma hatası: ${e.code} - ${e.message}');
-      
-      if (e.code == 'purchase_cancelled' || e.code == '1') {
-        debugPrint('ℹ️ Kullanıcı satın almayı iptal etti');
-      } else if (e.code == '15' || e.code == 'OperationAlreadyInProgressError') {
-        debugPrint('⚠️ Başka bir işlem devam ediyor');
-      }
-      
+      final code = PurchasesErrorHelper.getErrorCode(e);
+      debugPrint('❌ Satın alma hatası: ${code.name} - ${e.message}');
+
       // Hatayı yukarı fırlat ki UI katmanında handle edilebilelsin
       rethrow;
     } catch (e) {
@@ -156,12 +169,9 @@ class RevenueCatService {
       debugPrint('ℹ️ Geri yüklenecek aktif abonelik bulunamadı');
       return false;
     } on PlatformException catch (e) {
-      debugPrint('❌ Geri yükleme hatası: ${e.code} - ${e.message}');
-      
-      if (e.code == '15' || e.code == 'OperationAlreadyInProgressError') {
-        debugPrint('⚠️ Başka bir işlem devam ediyor');
-      }
-      
+      final code = PurchasesErrorHelper.getErrorCode(e);
+      debugPrint('❌ Geri yükleme hatası: ${code.name} - ${e.message}');
+
       // Hatayı yukarı fırlat
       rethrow;
     } catch (e) {

@@ -5,6 +5,9 @@ import 'dart:math' show sin;
 import 'package:destiny/widgets/typewriter_text.dart';
 import 'package:destiny/widgets/custom_date_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/services/analytics_service.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen({super.key});
@@ -92,6 +95,10 @@ class _SetupScreenState extends State<SetupScreen> {
 
     // Setup tamamlandı olarak işaretle
     await prefs.setBool('has_completed_setup', true);
+    AnalyticsService().logSetupCompleted(
+      hasName: (prefs.getString('user_name') ?? '').trim().isNotEmpty,
+      hasBirthday: prefs.getString('user_birthday') != null,
+    );
     
     if (mounted) {
       Navigator.of(context).pushReplacement(
@@ -129,17 +136,14 @@ class _SetupScreenState extends State<SetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         centerTitle: true,
         leading: _userName != null 
           ? IconButton(
           icon: const Icon(
             Icons.arrow_back,
-            color: Color(0xFFFFD700),
+            color: AppColors.gold,
           ),
           onPressed: () {
             Navigator.of(context).pushReplacement(
@@ -148,14 +152,7 @@ class _SetupScreenState extends State<SetupScreen> {
           },
             )
           : const SizedBox(), // Boş alan - layout sabit kalır
-        title: const Text(
-              'Get Set Up',
-              style: TextStyle(
-                color: Color(0xFFFFD700),
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+        title: const Text('Get Set Up'),
       ),
       body: SafeArea(
         child: Column(
@@ -181,25 +178,16 @@ class _SetupScreenState extends State<SetupScreen> {
             if (_userName == null) // Only show input when asking for name
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.1),
-                  border: Border(
-                    top: BorderSide(
-                      color: Colors.white.withOpacity(0.2),
-                    ),
-                  ),
-                ),
+                decoration: AppDecorations.bottomBar,
                 child: Row(
                   children: [
                     Expanded(
                       child: TextField(
                         controller: _messageController,
-                        style: const TextStyle(color: Colors.white),
+                        style: AppText.body,
                         decoration: InputDecoration(
                           hintText: 'Type your name...',
-                          hintStyle: TextStyle(
-                            color: Colors.white.withOpacity(0.5),
-                          ),
+                          hintStyle: AppText.body.muted,
                           border: InputBorder.none,
                         ),
                       ),
@@ -207,7 +195,7 @@ class _SetupScreenState extends State<SetupScreen> {
                     IconButton(
                       icon: const Icon(
                         Icons.send,
-                        color: Color(0xFFFFD700),
+                        color: AppColors.gold,
                       ),
                       onPressed: () => _handleUserMessage(_messageController.text),
                     ),
@@ -247,35 +235,20 @@ class MessageBubble extends StatelessWidget {
         children: [
           Text(
             userName,
-            style: TextStyle(
-              color: message.isUser ? Colors.white : const Color(0xFFFFD700),
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppText.bodySmall.bold.copyWith(color: message.isUser ? AppColors.textPrimary : AppColors.gold),
           ),
           const SizedBox(height: 4),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: message.isUser
-                  ? Colors.white.withOpacity(0.1)
-                  : const Color(0xFF1A1B3A),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: AppDecorations.card,
             child: message.isUser
                 ? Text(
                     message.text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                    ),
+                    style: AppText.body,
                   )
                 : TypewriterText(
                     text: message.text,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                    ),
+                    style: AppText.body,
                   ),
           ),
         ],
@@ -317,21 +290,14 @@ class _TypingIndicatorState extends State<TypingIndicator>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Destiny',
-            style: TextStyle(
-              color: Color(0xFFFFD700),
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppText.bodySmall.bold.gold,
           ),
           const SizedBox(height: 4),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1A1B3A),
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: AppDecorations.card,
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: List.generate(3, (index) {
@@ -350,7 +316,7 @@ class _TypingIndicatorState extends State<TypingIndicator>
                       );
                     },
                     child: const CircleAvatar(
-                      backgroundColor: Color(0xFFFFD700),
+                      backgroundColor: AppColors.gold,
                       radius: 3,
                     ),
                   ),

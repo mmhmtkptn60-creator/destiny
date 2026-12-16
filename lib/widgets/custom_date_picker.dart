@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:destiny/theme/app_theme.dart';
 
 class CustomDatePicker extends StatefulWidget {
   final Function(int day, int month, int year) onDateSelected;
@@ -29,10 +30,7 @@ class _CustomDatePickerState extends State<CustomDatePicker> {
     return Container(
       width: MediaQuery.of(context).size.width * 0.9,
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-      ),
+      decoration: AppDecorations.card.copyWith(color: AppColors.cardSolid),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -65,12 +63,9 @@ class _CustomDatePickerState extends State<CustomDatePicker> {
                 onPressed: () {
                   Navigator.of(context).pop();
                 },
-                child: const Text(
+                child: Text(
                   'CANCEL',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppText.bodySmall.bold,
                 ),
               ),
               TextButton(
@@ -82,12 +77,9 @@ class _CustomDatePickerState extends State<CustomDatePicker> {
                   );
                   Navigator.of(context).pop();
                 },
-                child: const Text(
+                child: Text(
                   'OK',
-                  style: TextStyle(
-                    color: Colors.black,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppText.bodySmall.bold.gold,
                 ),
               ),
             ],
@@ -101,27 +93,25 @@ class _CustomDatePickerState extends State<CustomDatePicker> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: Colors.grey[200],
+        color: AppColors.backgroundTop,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.cardBorder),
       ),
       child: Theme(
         data: Theme.of(context).copyWith(
-          canvasColor: Colors.white,
+          canvasColor: AppColors.cardSolid,
         ),
         child: DropdownButton<String>(
           value: selected,
           isExpanded: true,
-          icon: const Icon(Icons.arrow_drop_down, color: Colors.black),
+          icon: const Icon(Icons.arrow_drop_down, color: AppColors.gold),
           underline: const SizedBox(),
           items: items.map((String value) {
             return DropdownMenuItem<String>(
               value: value,
               child: Text(
                 value,
-                style: const TextStyle(
-                  color: Colors.black,
-                  fontSize: 14,
-                ),
+                style: AppText.bodySmall.primary,
               ),
             );
           }).toList(),

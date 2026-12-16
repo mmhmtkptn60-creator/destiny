@@ -3,6 +3,8 @@ import 'package:destiny/screens/ask_screen.dart';
 import 'package:destiny/services/revenue_cat_service.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'dart:async';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class PremiumActivationScreen extends StatefulWidget {
   const PremiumActivationScreen({super.key});
@@ -102,19 +104,17 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       body: Container(
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: Alignment.center,
             radius: 1.0,
             colors: [
-              const Color(0xFFFFD700).withOpacity(0.2),
-              Colors.black,
-              Colors.black,
+              AppColors.gold.withValues(alpha: 0.2),
+              AppColors.gold.withValues(alpha: 0),
             ],
-            stops: const [0.0, 0.5, 1.0],
+            stops: const [0.0, 0.5],
           ),
         ),
         child: SafeArea(
@@ -134,15 +134,11 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
                           width: 120,
                           height: 120,
                           decoration: BoxDecoration(
+                            color: AppColors.gold,
                             shape: BoxShape.circle,
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFFFD700).withOpacity(0.5),
+                                color: AppColors.gold.withValues(alpha: 0.5),
                                 blurRadius: 40,
                                 spreadRadius: 10,
                               ),
@@ -150,7 +146,7 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
                           ),
                           child: const Icon(
                             Icons.workspace_premium,
-                            color: Colors.black,
+                            color: AppColors.onGold,
                             size: 60,
                           ),
                         ),
@@ -171,16 +167,10 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
                         children: [
                           // Başlık
                           ShaderMask(
-                            shaderCallback: (bounds) => const LinearGradient(
-                              colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                            ).createShader(bounds),
+                            shaderCallback: AppGradients.goldText.createShader,
                             child: const Text(
                               'Welcome to Premium!',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 32,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: AppText.hero,
                               textAlign: TextAlign.center,
                             ),
                           ),
@@ -190,10 +180,7 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
                           // Alt başlık
                           Text(
                             'Your premium features are now active',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.8),
-                              fontSize: 16,
-                            ),
+                            style: AppText.body.muted,
                             textAlign: TextAlign.center,
                           ),
                           
@@ -204,17 +191,17 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
                           const SizedBox(height: 12),
                           _buildFeatureRow(Icons.psychology, 'Personalized Guidance'),
                           const SizedBox(height: 12),
-                          _buildFeatureRow(Icons.bolt, 'Priority Support'),
+                          _buildFeatureRow(Icons.translate, 'Readings in Your Language'),
                           
                           const SizedBox(height: 40),
                           
                           // Loading indicator
-                          SizedBox(
+                          const SizedBox(
                             width: 40,
                             height: 40,
                             child: CircularProgressIndicator(
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                Color(0xFFFFD700),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                AppColors.gold,
                               ),
                               strokeWidth: 3,
                             ),
@@ -222,12 +209,9 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
                           
                           const SizedBox(height: 16),
                           
-                          Text(
+                          const Text(
                             'Setting up your premium experience...',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.6),
-                              fontSize: 14,
-                            ),
+                            style: AppText.bodySmall,
                           ),
                         ],
                       ),
@@ -249,23 +233,19 @@ class _PremiumActivationScreenState extends State<PremiumActivationScreen>
         Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: const Color(0xFFFFD700).withOpacity(0.1),
+            color: AppColors.gold.withValues(alpha: 0.1),
             shape: BoxShape.circle,
           ),
           child: Icon(
             icon,
-            color: const Color(0xFFFFD700),
+            color: AppColors.gold,
             size: 20,
           ),
         ),
         const SizedBox(width: 12),
         Text(
           text,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 16,
-            fontWeight: FontWeight.w500,
-          ),
+          style: AppText.body.medium,
         ),
       ],
     );

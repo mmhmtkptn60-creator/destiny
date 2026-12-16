@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -55,12 +57,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       builder: (context, child) {
         return Theme(
           data: Theme.of(context).copyWith(
-            colorScheme: const ColorScheme.dark(
-              primary: Color(0xFFFFD700),
-              onPrimary: Colors.black,
-              surface: Color(0xFF1A1B3A),
-              onSurface: Colors.white,
-            ),
+            colorScheme: Theme.of(context).colorScheme.copyWith(
+                  surface: AppColors.cardSolid,
+                ),
           ),
           child: child!,
         );
@@ -74,25 +73,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFFFD700)),
-        title: const Text(
-          'Edit Profile',
-          style: TextStyle(
-            color: Color(0xFFFFD700),
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        title: const Text('Edit Profile'),
       ),
       body: _isLoading
           ? const Center(
               child: CircularProgressIndicator(
-                color: Color(0xFFFFD700),
+                color: AppColors.gold,
               ),
             )
           : SingleChildScrollView(
@@ -100,30 +88,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Name',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppText.body.medium,
                   ),
                   const SizedBox(height: 8),
                   Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    decoration: AppDecorations.card,
                     child: TextField(
                       controller: _nameController,
-                      style: const TextStyle(color: Colors.white),
+                      style: AppText.body,
                       decoration: InputDecoration(
                         hintText: 'Enter your name',
-                        hintStyle: TextStyle(
-                          color: Colors.white.withOpacity(0.5),
-                        ),
+                        hintStyle: AppText.body.muted,
                         border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(AppRadius.card),
                           borderSide: BorderSide.none,
                         ),
                         contentPadding: const EdgeInsets.all(16),
@@ -131,13 +110,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const Text(
+                  Text(
                     'Date of Birth',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
+                    style: AppText.body.medium,
                   ),
                   const SizedBox(height: 8),
                   InkWell(
@@ -145,20 +120,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      decoration: AppDecorations.card,
                       child: Text(
                         _birthDate != null
                             ? _birthDate.toString().split(' ')[0]
                             : 'Select your birth date',
-                        style: TextStyle(
-                          color: _birthDate != null
-                              ? Colors.white
-                              : Colors.white.withOpacity(0.5),
-                          fontSize: 16,
-                        ),
+                        style: AppText.body.copyWith(color: _birthDate != null
+                              ? AppColors.textPrimary
+                              : AppColors.textSecondary),
                       ),
                     ),
                   ),
@@ -167,20 +136,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     width: double.infinity,
                     child: ElevatedButton(
                       onPressed: _saveUserData,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFFD700),
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: const Text(
+                      child: Text(
                         'Save Changes',
-                        style: TextStyle(
-                          color: Colors.black,
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                        ),
+                        style: AppText.body.bold.onGold,
                       ),
                     ),
                   ),

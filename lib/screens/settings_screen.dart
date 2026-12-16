@@ -6,6 +6,8 @@ import 'package:destiny/screens/edit_profile_screen.dart';
 import 'package:destiny/screens/contact_screen.dart';
 import 'package:destiny/services/revenue_cat_service.dart';
 import 'package:destiny/services/analytics_service.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -51,9 +53,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
               child: Text(
                 'Delete',
-                style: TextStyle(
-                  color: Colors.red[700],
-                ),
+                style: AppText.body.copyWith(color: AppColors.danger),
               ),
             ),
           ],
@@ -81,11 +81,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
       child: Text(
         title,
-        style: const TextStyle(
-          color: Colors.grey,
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-        ),
+        style: AppText.bodySmall.medium,
       ),
     );
   }
@@ -97,28 +93,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.1),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: Colors.white.withOpacity(0.1),
-          width: 1,
-        ),
-      ),
-      child: ListTile(
-        title: Text(
-          title,
-          style: TextStyle(
-            color: textColor ?? Colors.white,
-            fontSize: 16,
+      decoration: AppDecorations.card,
+      // Own Material so the tap ripple shows on top of the card colour.
+      child: Material(
+        type: MaterialType.transparency,
+        child: ListTile(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.card),
           ),
+          title: Text(
+            title,
+            style: AppText.body.copyWith(color: textColor ?? AppColors.textPrimary),
+          ),
+          trailing: const Icon(
+            Icons.arrow_forward_ios,
+            color: AppColors.textSecondary,
+            size: 16,
+          ),
+          onTap: onTap,
         ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios,
-          color: Colors.grey,
-          size: 16,
-        ),
-        onTap: onTap,
       ),
     );
   }
@@ -130,7 +123,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     
     try {
       final restored = await RevenueCatService().restorePurchases();
-      
+      AnalyticsService().logRestoreResult(restored: restored);
+
       if (!mounted) return;
       
       if (restored) {
@@ -176,21 +170,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: success ? const Color(0xFFFFD700) : Colors.red.withOpacity(0.2),
+                color: success ? AppColors.gold : AppColors.danger.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 success ? Icons.check : Icons.error_outline,
-                color: success ? Colors.black : Colors.red,
+                color: success ? AppColors.onGold : AppColors.danger,
                 size: 24,
               ),
             ),
@@ -198,29 +188,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(
-                  color: success ? const Color(0xFFFFD700) : Colors.red,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppText.title.bold.copyWith(color: success ? AppColors.gold : AppColors.danger),
               ),
             ),
           ],
         ),
         content: Text(
           message,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 15,
-          ),
+          style: AppText.body.muted,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(),
             style: TextButton.styleFrom(
               backgroundColor: success 
-                  ? const Color(0xFFFFD700).withOpacity(0.1)
-                  : Colors.white.withOpacity(0.1),
+                  ? AppColors.gold.withValues(alpha: 0.1)
+                  : AppColors.cardBorder,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -228,10 +211,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             child: Text(
               'OK',
-              style: TextStyle(
-                color: success ? const Color(0xFFFFD700) : Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppText.body.semiBold.copyWith(color: success ? AppColors.gold : AppColors.textPrimary),
             ),
           ),
         ],
@@ -241,10 +221,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
         title: const Text('Settings'),
-        backgroundColor: Colors.black,
       ),
       body: ListView(
         children: [
@@ -270,7 +249,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsItem(
             title: 'Delete Account',
             onTap: _showDeleteConfirmation,
-            textColor: Colors.red[700],
+            textColor: AppColors.danger,
           ),
           _buildSectionTitle('GET IN TOUCH'),
           _buildSettingsItem(

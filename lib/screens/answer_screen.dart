@@ -1,13 +1,17 @@
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:destiny/screens/ask_screen.dart';
 import 'package:destiny/screens/revenuecat_paywall_screen.dart';
 import 'package:destiny/models/question_model.dart';
 import 'package:destiny/models/answer_category.dart';
 import 'package:destiny/services/history_service.dart';
 import 'package:destiny/services/share_service.dart';
-import 'package:destiny/widgets/typewriter_text.dart';
-import 'package:destiny/widgets/animated_glowing_border.dart';
+import 'package:destiny/services/notification_service.dart';
+import 'package:destiny/widgets/answer_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class AnswerScreen extends StatefulWidget {
   final String question;
@@ -25,42 +29,46 @@ class AnswerScreen extends StatefulWidget {
   State<AnswerScreen> createState() => _AnswerScreenState();
 }
 
-class _AnswerScreenState extends State<AnswerScreen> with TickerProviderStateMixin {
-  late String displayAnswer;
+class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderStateMixin {
   bool _isPremium = false;
   bool _isSharing = false;
-  late AnimationController _shimmerController;
-  late AnimationController _pulseController;
-  late Animation<double> _pulseAnimation;
+
+  // Reveal: the answer fades and slides in first, the rest follows.
+  late final AnimationController _revealController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+  late final Animation<double> _answerReveal = CurvedAnimation(
+    parent: _revealController,
+    curve: const Interval(0.1, 0.8, curve: Curves.easeOutCubic),
+  );
+  late final Animation<double> _previewReveal = CurvedAnimation(
+    parent: _revealController,
+    curve: const Interval(0.6, 1, curve: Curves.easeOut),
+  );
 
   @override
   void initState() {
     super.initState();
-    displayAnswer = widget.answer;
-    
-    // Premium animasyonlar için controller'lar
-    _shimmerController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2000),
-    )..repeat();
-    
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    )..repeat(reverse: true);
-    
-    _pulseAnimation = Tween<double>(begin: 1.0, end: 1.05).animate(
-      CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
-    );
-    
+    _revealController.forward();
+    HapticFeedback.lightImpact();
+
     _loadPremiumStatus();
-    _getAndSaveAnswer();
+    _saveAnswer();
+    _askNotificationPermissionOnce();
+  }
+
+  /// Notification permission is requested once, after the user has read
+  /// their first answer (the reveal animation needs a few seconds).
+  Future<void> _askNotificationPermissionOnce() async {
+    await Future.delayed(const Duration(seconds: 4));
+    if (!mounted) return;
+    await NotificationService().requestPermissionAfterFirstAnswer();
   }
 
   @override
   void dispose() {
-    _shimmerController.dispose();
-    _pulseController.dispose();
+    _revealController.dispose();
     super.dispose();
   }
 
@@ -83,7 +91,7 @@ class _AnswerScreenState extends State<AnswerScreen> with TickerProviderStateMix
     if (mounted) setState(() => _isSharing = false);
   }
 
-  Future<void> _getAndSaveAnswer() async {
+  Future<void> _saveAnswer() async {
     // Save to history
     await HistoryService.addQuestion(
       Question(
@@ -93,215 +101,167 @@ class _AnswerScreenState extends State<AnswerScreen> with TickerProviderStateMix
         category: widget.category,
       ),
     );
-    
-    setState(() {
-      displayAnswer = widget.answer;
-    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFF1A1B3A),
-      body: Stack(
-        children: [
-          // Arka plan gradient efekti
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF1A1B3A),
-                  const Color(0xFF1A1B3A).withOpacity(0.8),
-                  Colors.black,
+    return AppScaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Üst bar
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new,
+                      color: AppColors.gold,
+                      size: 20,
+                    ),
+                    onPressed: () {
+                      Navigator.of(context).pushReplacement(
+                        MaterialPageRoute(builder: (context) => const AskScreen()),
+                      );
+                    },
+                  ),
+                  _isPremium
+                      ? Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.gold,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppColors.gold.withValues(alpha: 0.4),
+                                blurRadius: 10,
+                                spreadRadius: 1,
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.workspace_premium,
+                                color: AppColors.onGold,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Premium Oracle',
+                                style: AppText.bodySmall.bold.onGold,
+                              ),
+                            ],
+                          ),
+                        )
+                      : Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.gold.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: AppColors.gold.withValues(alpha: 0.3),
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.star_outline,
+                                color: AppColors.gold,
+                                size: 16,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Destiny\'s Answer',
+                                style: AppText.bodySmall.semiBold.gold,
+                              ),
+                            ],
+                          ),
+                        ),
                 ],
               ),
             ),
-          ),
-          // Ana içerik
-          SafeArea(
-            child: Column(
-              children: [
-                // Üst bar
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // Soru ve cevap bölümü
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      IconButton(
-                        icon: const Icon(
-                          Icons.arrow_back_ios_new,
-                          color: Color(0xFFFFD700),
-                          size: 20,
-                        ),
-                        onPressed: () {
-                          Navigator.of(context).pushReplacement(
-                            MaterialPageRoute(builder: (context) => const AskScreen()),
-                          );
-                        },
-                      ),
-                      _isPremium
-                          ? Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFFD700),
-                                    Color(0xFFFFA500),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFFFFD700).withOpacity(0.4),
-                                    blurRadius: 10,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                              child: const Row(
-                                children: [
-                                  Icon(
-                                    Icons.workspace_premium,
-                                    color: Colors.black,
-                                    size: 16,
-                                  ),
-                                  SizedBox(width: 8),
-                                  Text(
-                                    'Premium Oracle',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            )
-                          : Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFFFD700).withOpacity(0.1),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: const Color(0xFFFFD700).withOpacity(0.3),
-                                  width: 1,
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.star_outline,
-                                    color: Color(0xFFFFD700),
-                                    size: 16,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    'Destiny\'s Answer',
-                                    style: TextStyle(
-                                      color: const Color(0xFFFFD700),
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                      // Soru bölümü
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: AppDecorations.card,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Your Question',
+                              style: AppText.bodySmall.medium,
                             ),
+                            const SizedBox(height: 8),
+                            Text(
+                              widget.question,
+                              style: AppText.title,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 30),
+                      FadeSlideIn(
+                        animation: _answerReveal,
+                        child: AnswerCard(
+                          title: _isPremium
+                              ? 'Destiny Speaks'
+                              : 'The Universe Says',
+                          answer: widget.answer,
+                        ),
+                      ),
+                      if (!_isPremium) ...[
+                        const SizedBox(height: 20),
+                        FadeTransition(
+                          opacity: _previewReveal,
+                          child: _buildLockedAiPreview(),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                // Soru ve cevap bölümü
-                Expanded(
-                  child: SingleChildScrollView(
-                    physics: const BouncingScrollPhysics(),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // Soru bölümü
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.05),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Your Question',
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.6),
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  widget.question,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 30),
-                          // Cevap bölümü - Premium ve Normal farklı
-                          _isPremium ? _buildPremiumAnswer() : _buildFreeAnswer(),
-                        ],
+              ),
+            ),
+            // Alt butonlar
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+              child: Row(
+                children: [
+                  // Share button
+                  _buildShareButton(),
+                  const SizedBox(width: 12),
+                  // Ask Another Question button
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.of(context).pushReplacement(
+                          MaterialPageRoute(builder: (context) => const AskScreen()),
+                        );
+                      },
+                      child: Text(
+                        'Ask Another Question',
+                        style: AppText.body.bold.onGold,
                       ),
                     ),
                   ),
-                ),
-                // Free kullanıcılar için premium upsell
-                if (!_isPremium) _buildPremiumUpsell(),
-                // Alt butonlar
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-                  child: Row(
-                    children: [
-                      // Share button
-                      _buildShareButton(),
-                      const SizedBox(width: 12),
-                      // Ask Another Question button
-                      Expanded(
-                        child: ElevatedButton(
-                          onPressed: () {
-                            Navigator.of(context).pushReplacement(
-                              MaterialPageRoute(builder: (context) => const AskScreen()),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFFFD700),
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(30),
-                            ),
-                            elevation: 0,
-                          ),
-                          child: const Text(
-                            'Ask Another Question',
-                            style: TextStyle(
-                              color: Colors.black,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -310,12 +270,10 @@ class _AnswerScreenState extends State<AnswerScreen> with TickerProviderStateMix
     return AnimatedContainer(
       duration: const Duration(milliseconds: 200),
       decoration: BoxDecoration(
-        color: _isSharing
-            ? Colors.white.withValues(alpha: 0.05)
-            : Colors.white.withValues(alpha: 0.1),
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(30),
         border: Border.all(
-          color: Colors.white.withValues(alpha: 0.2),
+          color: AppColors.cardBorder,
           width: 1,
         ),
       ),
@@ -325,11 +283,11 @@ class _AnswerScreenState extends State<AnswerScreen> with TickerProviderStateMix
                 width: 22,
                 height: 22,
                 child: CircularProgressIndicator(
-                  color: Colors.white,
+                  color: AppColors.textPrimary,
                   strokeWidth: 2,
                 ),
               )
-            : const Icon(Icons.share_outlined, color: Colors.white, size: 22),
+            : const Icon(Icons.share_outlined, color: AppColors.textPrimary, size: 22),
         onPressed: _isSharing ? null : _shareAnswer,
         tooltip: 'Share Reading',
         padding: const EdgeInsets.all(12),
@@ -337,385 +295,122 @@ class _AnswerScreenState extends State<AnswerScreen> with TickerProviderStateMix
     );
   }
 
-  // Free kullanıcılar için premium upsell kartı
-  Widget _buildPremiumUpsell() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-      child: GestureDetector(
-        onTap: () {
-          Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (context) => RevenueCatPaywallScreen(
-                question: widget.question,
-                showContinueFree: false,
-                category: widget.category,
-              ),
-            ),
-          );
-        },
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [
-                const Color(0xFF2D1B4E).withValues(alpha: 0.9),
-                const Color(0xFF1A1B3A),
-              ],
-            ),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: const Color(0xFFFFD700).withValues(alpha: 0.35),
-              width: 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(Icons.auto_awesome, color: Colors.black, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Want a deeper reading?',
-                      style: TextStyle(
-                        color: Color(0xFFFFD700),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Premium gives you unlimited AI oracle answers tailored to your question.',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.65),
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(
-                Icons.arrow_forward_ios,
-                color: Color(0xFFFFD700),
-                size: 16,
-              ),
-            ],
-          ),
+  void _openAiUnlockPaywall() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => RevenueCatPaywallScreen(
+          question: widget.question,
+          showContinueFree: false,
+          category: widget.category,
+          placement: PaywallPlacement.answerUnlock,
         ),
       ),
     );
   }
 
-  // Premium kullanıcılar için özel cevap alanı
-  Widget _buildPremiumAnswer() {
-    return AnimatedBuilder(
-      animation: _pulseAnimation,
-      builder: (context, child) {
-        return Transform.scale(
-          scale: _pulseAnimation.value,
-          child: Stack(
-            children: [
-              // Arka plan parıltı efekti
-              Positioned.fill(
-                child: AnimatedBuilder(
-                  animation: _shimmerController,
-                  builder: (context, child) {
-                    return CustomPaint(
-                      painter: _ShimmerPainter(
-                        progress: _shimmerController.value,
-                      ),
-                    );
-                  },
+  // Free kullanıcılar için bulanık AI yorumu önizlemesi.
+  // The text under the blur is a decorative placeholder: no AI call is made
+  // for free users, so the preview costs nothing.
+  Widget _buildLockedAiPreview() {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.card),
+      child: Stack(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(25),
+            decoration: AppDecorations.card,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '🔮 AI Interpretation',
+                  style: AppText.body.bold.gold,
                 ),
-              ),
-              // Ana kart
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(25),
+                const SizedBox(height: 16),
+                Text(
+                  'The path you are asking about is already turning toward you. '
+                  'What you have been carrying quietly will soon find its answer, '
+                  'and the choice in front of you asks for courage more than certainty. '
+                  'Listen closely to what returns to your mind tonight.',
+                  style: AppText.title.copyWith(height: 1.6, fontWeight: FontWeight.w400),
+                ),
+              ],
+            ),
+          ),
+          Positioned.fill(
+            child: BackdropFilter(
+              filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
+              child: Container(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      const Color(0xFF2D1B4E),
-                      const Color(0xFF1A1B3A),
-                      const Color(0xFF2D1B4E).withOpacity(0.8),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(
-                    width: 2,
-                    color: Colors.transparent,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFFFFD700).withOpacity(0.3),
-                      blurRadius: 25,
-                      spreadRadius: 2,
-                    ),
-                    BoxShadow(
-                      color: const Color(0xFF9C27B0).withOpacity(0.2),
-                      blurRadius: 40,
-                      spreadRadius: 10,
-                    ),
-                  ],
+                  color: AppColors.veil,
+                  borderRadius: BorderRadius.circular(AppRadius.card),
                 ),
-                foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(25),
-                  border: Border.all(
-                    width: 2,
-                    color: const Color(0xFFFFD700).withOpacity(0.6),
-                  ),
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Premium başlık
-                    Row(
-                      children: [
-                        // Animasyonlu ikon
-                        AnimatedBuilder(
-                          animation: _shimmerController,
-                          builder: (context, child) {
-                            return Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [
-                                    const Color(0xFFFFD700),
-                                    Color.lerp(
-                                      const Color(0xFFFFD700),
-                                      const Color(0xFFFFA500),
-                                      _shimmerController.value,
-                                    )!,
-                                    const Color(0xFFFFD700),
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(15),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFFFFD700).withOpacity(0.5),
-                                    blurRadius: 15,
-                                    spreadRadius: 2,
-                                  ),
-                                ],
-                              ),
-                              child: const Icon(
-                                Icons.auto_awesome,
-                                color: Colors.black,
-                                size: 24,
-                              ),
-                            );
-                          },
-                        ),
-                        const SizedBox(width: 15),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.gold,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.gold.withValues(alpha: 0.35),
+                            blurRadius: 16,
+                            spreadRadius: 1,
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.lock_outline_rounded,
+                        color: AppColors.onGold,
+                        size: 24,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'An AI reading written for your exact question',
+                      textAlign: TextAlign.center,
+                      style: AppText.bodySmall.semiBold.primary,
+                    ),
+                    const SizedBox(height: 14),
+                    // Shrinks on narrow screens / large system fonts.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: GestureDetector(
+                        onTap: _openAiUnlockPaywall,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.gold,
+                            borderRadius: BorderRadius.circular(30),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              ShaderMask(
-                                shaderCallback: (bounds) => const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFFD700),
-                                    Color(0xFFFFA500),
-                                    Color(0xFFFFD700),
-                                  ],
-                                ).createShader(bounds),
-                                child: const Text(
-                                  '🔮 Destiny Speaks',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                    letterSpacing: 0.5,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 3,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFFFD700).withOpacity(0.15),
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: const Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.workspace_premium,
-                                          color: Color(0xFFFFD700),
-                                          size: 12,
-                                        ),
-                                        SizedBox(width: 4),
-                                        Text(
-                                          'PREMIUM',
-                                          style: TextStyle(
-                                            color: Color(0xFFFFD700),
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.bold,
-                                            letterSpacing: 1,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
+                              const Icon(Icons.auto_awesome, color: AppColors.onGold, size: 18),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Unlock AI interpretation',
+                                style: AppText.body.heavy.onGold,
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    // Ayırıcı çizgi
-                    Container(
-                      height: 1,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            Colors.transparent,
-                            const Color(0xFFFFD700).withOpacity(0.5),
-                            Colors.transparent,
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    // Cevap metni
-                    TypewriterText(
-                      text: displayAnswer,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        height: 1.7,
-                        fontWeight: FontWeight.w500,
-                        letterSpacing: 0.3,
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-        );
-      },
-    );
-  }
-
-  // Ücretsiz kullanıcılar için basit cevap alanı
-  Widget _buildFreeAnswer() {
-    return AnimatedGlowingBorder(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(25),
-        decoration: BoxDecoration(
-          color: const Color(0xFF1A1B3A),
-          borderRadius: BorderRadius.circular(25),
-          border: Border.all(
-            color: const Color(0xFFFFD700).withOpacity(0.5),
-            width: 1.5,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFFFFD700).withOpacity(0.1),
-              blurRadius: 20,
-              spreadRadius: 5,
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFD700).withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.star_outline,
-                    color: Color(0xFFFFD700),
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                const Text(
-                  'The Universe Says...',
-                  style: TextStyle(
-                    color: Color(0xFFFFD700),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            TypewriterText(
-              text: displayAnswer,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                height: 1.6,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// Premium parıltı efekti için custom painter
-class _ShimmerPainter extends CustomPainter {
-  final double progress;
-
-  _ShimmerPainter({required this.progress});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..shader = LinearGradient(
-        begin: Alignment(-1 + 2 * progress, -1),
-        end: Alignment(1 + 2 * progress, 1),
-        colors: [
-          Colors.transparent,
-          const Color(0xFFFFD700).withOpacity(0.1),
-          Colors.transparent,
         ],
-        stops: const [0.0, 0.5, 1.0],
-      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
-
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height),
-        const Radius.circular(25),
       ),
-      paint,
     );
   }
-
-  @override
-  bool shouldRepaint(_ShimmerPainter oldDelegate) => oldDelegate.progress != progress;
 }
