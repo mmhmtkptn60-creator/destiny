@@ -3,7 +3,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:destiny/screens/onboarding_screen.dart';
 import 'package:destiny/screens/edit_profile_screen.dart';
-import 'package:destiny/screens/contact_screen.dart';
+import 'package:destiny/services/support_service.dart';
+import 'package:destiny/widgets/disclaimer_text.dart';
 import 'package:destiny/services/revenue_cat_service.dart';
 import 'package:destiny/services/analytics_service.dart';
 import 'package:destiny/theme/app_theme.dart';
@@ -254,13 +255,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSectionTitle('GET IN TOUCH'),
           _buildSettingsItem(
             title: 'Contact Us',
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const ContactScreen(),
-                ),
-              );
-            },
+            onTap: () => SupportService.contactSupport(context),
           ),
           _buildSectionTitle('LEGAL'),
           _buildSettingsItem(
@@ -270,6 +265,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
           _buildSettingsItem(
             title: 'Privacy Policy',
             onTap: () => _launchURL('https://destiny-app-privacy-policy.notion.site/Privacy-Policy-7c370a76cc224300a1fe330a1675ec3d?pvs=74'),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(32, 28, 32, 32),
+            child: DisclaimerText(),
           ),
         ],
       ),

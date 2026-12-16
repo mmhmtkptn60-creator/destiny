@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:destiny/screens/setup_screen.dart';
 import 'package:destiny/services/analytics_service.dart';
+import 'package:destiny/widgets/disclaimer_text.dart';
 import 'package:destiny/theme/app_theme.dart';
 import 'package:destiny/widgets/cosmic_background.dart';
 
@@ -44,6 +45,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       subtitle:
           'Start with free daily readings, or unlock unlimited AI wisdom with Premium. Either way, your journey starts now.',
       highlightText: null,
+      showDisclaimer: true,
     ),
   ];
 
@@ -215,12 +217,14 @@ class _OnboardingSlide {
   final String title;
   final String subtitle;
   final String? highlightText;
+  final bool showDisclaimer;
 
   const _OnboardingSlide({
     required this.icon,
     required this.title,
     required this.subtitle,
     this.highlightText,
+    this.showDisclaimer = false,
   });
 }
 
@@ -231,9 +235,21 @@ class _OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 32),
-      child: Column(
+    // Scrolls only when the slide does not fit (small screens, large fonts);
+    // otherwise it stays vertically centred as before.
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: _buildContent(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    return Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           // İkon container
@@ -271,8 +287,11 @@ class _OnboardingPage extends StatelessWidget {
           const SizedBox(height: 20),
           // Açıklama (highlight desteğiyle)
           _buildSubtitle(slide.subtitle, slide.highlightText),
+          if (slide.showDisclaimer) ...[
+            const SizedBox(height: 28),
+            const DisclaimerText(),
+          ],
         ],
-      ),
     );
   }
 
