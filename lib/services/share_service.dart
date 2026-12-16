@@ -5,9 +5,12 @@ import 'package:screenshot/screenshot.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:destiny/models/answer_category.dart';
 import 'package:destiny/services/analytics_service.dart';
+import 'package:destiny/services/review_service.dart';
 import 'package:destiny/widgets/share_card_widget.dart';
 
 class ShareService {
+  static const String playStoreUrl =
+      'https://play.google.com/store/apps/details?id=com.kaptan.destiny';
   /// Renders a 1080×1080 branded share card and opens the native share sheet.
   ///
   /// Always call from a widget that provides a [BuildContext] — the context is
@@ -50,9 +53,10 @@ class ShareService {
       await file.writeAsBytes(bytes);
 
       // Open the native share sheet.
-      await Share.shareXFiles(
+      final result = await Share.shareXFiles(
         [XFile(file.path, mimeType: 'image/png')],
         subject: 'My Destiny Reading',
+        text: 'Ask Destiny your own question: $playStoreUrl',
       );
 
       // Track after the sheet is dismissed (non-blocking).
@@ -60,6 +64,10 @@ class ShareService {
         category: category,
         answerLength: answer.length,
       );
+
+      if (result.status != ShareResultStatus.dismissed) {
+        ReviewService.requestReviewOnce(trigger: 'share');
+      }
     } catch (e) {
       debugPrint('❌ ShareService.shareAnswer failed: $e');
       // Never propagate — share is non-critical.

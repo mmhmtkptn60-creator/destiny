@@ -8,7 +8,6 @@ import 'package:destiny/models/answer_category.dart';
 /// - All methods are void — callers never await, so no async chain is extended.
 /// - Every Firebase call has .catchError((_) {}) — analytics failure is always
 ///   silent and can never affect business logic or user-visible behaviour.
-/// - No existing service (RevenueCat, AdMob, quota, AI) is touched.
 class AnalyticsService {
   static final AnalyticsService _instance = AnalyticsService._internal();
   factory AnalyticsService() => _instance;
@@ -16,120 +15,179 @@ class AnalyticsService {
 
   final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
 
+  void _log(String name, [Map<String, Object>? parameters]) {
+    _analytics
+        .logEvent(name: name, parameters: parameters)
+        .catchError((_) {});
+  }
+
+  void _setProperty(String name, String value) {
+    _analytics.setUserProperty(name: name, value: value).catchError((_) {});
+  }
+
+  // ─── User properties ──────────────────────────────────────────────────────
+
+  void setPremiumProperty(bool isPremium) =>
+      _setProperty('is_premium', isPremium ? 'true' : 'false');
+
+  void setProfileProperties({required bool hasName, required bool hasZodiac}) {
+    _setProperty('has_name', hasName ? 'true' : 'false');
+    _setProperty('has_zodiac', hasZodiac ? 'true' : 'false');
+  }
+
+  void setNotificationsProperty(bool enabled) =>
+      _setProperty('notifications_enabled', enabled ? 'true' : 'false');
+
   // ─── App lifecycle ────────────────────────────────────────────────────────
 
   /// Fired from SplashScreen.initState — marks every app launch.
-  /// Firebase also auto-collects app_open; this explicit call lets us
-  /// confirm the splash screen was reached after full initialisation.
   void logAppOpen() {
     _analytics.logAppOpen().catchError((_) {});
   }
 
+  // ─── Onboarding ───────────────────────────────────────────────────────────
+
+  /// Fired when an onboarding slide becomes visible (index is 0-based).
+  void logOnboardingStep({required int index, required String title}) {
+    _log('onboarding_step', {'step_index': index, 'step_title': title});
+  }
+
+  /// Fired when the user leaves the onboarding slides ([skipped] = via Skip).
+  void logOnboardingCompleted({required bool skipped, required int lastIndex}) {
+    _log('onboarding_completed', {
+      'skipped': skipped ? 'true' : 'false',
+      'last_step_index': lastIndex,
+    });
+  }
+
+  /// Fired when the name/birthday setup chat finishes.
+  void logSetupCompleted({required bool hasName, required bool hasBirthday}) {
+    _log('setup_completed', {
+      'has_name': hasName ? 'true' : 'false',
+      'has_birthday': hasBirthday ? 'true' : 'false',
+    });
+  }
+
   // ─── Core question flow ───────────────────────────────────────────────────
 
-  /// Fired in AskScreen after validation passes, before navigation to
-  /// LoadingScreen. [isPremium] distinguishes free vs premium sessions.
-  void logQuestionAsked({required bool isPremium}) {
-    _analytics
-        .logEvent(
-          name: 'question_asked',
-          parameters: <String, Object>{
-            'is_premium': isPremium ? 'true' : 'false',
-          },
-        )
-        .catchError((_) {});
+  /// Fired only for questions that will actually be answered (not for
+  /// attempts blocked by the daily limit).
+  void logQuestionAsked({
+    required bool isPremium,
+    AnswerCategory? category,
+    required int questionLength,
+    String source = 'quota',
+  }) {
+    _log('question_asked', {
+      'is_premium': isPremium ? 'true' : 'false',
+      'category': category?.toJsonValue() ?? 'none',
+      'question_length': questionLength,
+      'source': source, // quota | premium | rewarded_ad
+    });
   }
 
-  /// Fired in LoadingScreen immediately before navigating to AnswerScreen,
-  /// covering all three code paths: premium AI answer, free answer, and
-  /// free answer after watching a rewarded ad.
+  /// Fired right before navigating to AnswerScreen.
   void logAnswerReceived({required bool isPremium}) {
-    _analytics
-        .logEvent(
-          name: 'answer_received',
-          parameters: <String, Object>{
-            'is_premium': isPremium ? 'true' : 'false',
-          },
-        )
-        .catchError((_) {});
+    _log('answer_received', {'is_premium': isPremium ? 'true' : 'false'});
   }
 
-  /// Fired in HistoryScreen when the user taps the heart icon to mark an
-  /// answer as a favourite (not when un-favouriting).
+  /// Fired when a free user hits the daily question limit.
+  void logDailyLimitReached({required int dailyCount}) {
+    _log('daily_limit_reached', {'daily_count': dailyCount});
+  }
+
+  /// Fired in HistoryScreen when the user marks an answer as a favourite.
   void logAnswerFavorited() {
-    _analytics
-        .logEvent(name: 'answer_favorited')
-        .catchError((_) {});
+    _log('answer_favorited');
+  }
+
+  // ─── AI ───────────────────────────────────────────────────────────────────
+
+  /// Successful AI answer with its round-trip latency.
+  void logAiLatency({required int latencyMs}) {
+    _log('ai_latency', {'latency_ms': latencyMs});
+  }
+
+  /// Failed AI call. [errorType]: timeout | http_<code> | empty | exception.
+  void logAiError({required String errorType, required int latencyMs}) {
+    _log('ai_error', {'error_type': errorType, 'latency_ms': latencyMs});
   }
 
   // ─── Monetisation ─────────────────────────────────────────────────────────
 
-  /// Fired at the moment the paywall UI becomes visible — in both
-  /// RevenueCatPaywallScreen (primary) and PaywallScreen (fallback).
-  void logPaywallShown() {
-    _analytics
-        .logEvent(name: 'paywall_shown')
-        .catchError((_) {});
+  /// Fired once per paywall presentation, from RevenueCatPaywallScreen only.
+  /// [placement]: daily_limit | answer_unlock | upgrade_button | question_dna.
+  void logPaywallShown({required String placement}) {
+    _log('paywall_shown', {'placement': placement});
   }
 
-  /// Fired when a subscription purchase is confirmed as successful in either
-  /// paywall screen. Does not fire for restores.
-  void logPurchaseCompleted() {
-    _analytics
-        .logEvent(name: 'purchase_completed')
-        .catchError((_) {});
+  /// The user closed the paywall without buying.
+  void logPaywallDismissed({required String placement}) {
+    _log('paywall_dismissed', {'placement': placement});
   }
 
-  /// Fired inside the onRewardEarned callback of AdService.showRewardedAd,
-  /// confirming the user watched the full ad and earned the bonus question.
+  /// RevenueCat paywall returned error / notPresented (fallback shown).
+  void logPaywallError({required String placement, required String reason}) {
+    _log('paywall_error', {'placement': placement, 'reason': reason});
+  }
+
+  void logPurchaseCompleted({required String placement}) {
+    _log('purchase_completed', {'placement': placement});
+  }
+
+  void logPurchaseCancelled({required String placement}) {
+    _log('purchase_cancelled', {'placement': placement});
+  }
+
+  void logPurchaseFailed({required String placement, required String errorCode}) {
+    _log('purchase_failed', {'placement': placement, 'error_code': errorCode});
+  }
+
+  void logRestoreResult({required bool restored}) {
+    _log('restore_result', {'restored': restored ? 'true' : 'false'});
+  }
+
+  /// The user watched the full rewarded ad and earned the bonus question.
   void logRewardedAdWatched() {
-    _analytics
-        .logEvent(name: 'rewarded_ad_watched')
-        .catchError((_) {});
+    _log('rewarded_ad_watched');
+  }
+
+  // ─── Engagement ───────────────────────────────────────────────────────────
+
+  void logNotificationPermission({required bool granted}) {
+    _log('notification_permission', {'granted': granted ? 'true' : 'false'});
+    setNotificationsProperty(granted);
+  }
+
+  void logReviewRequested({required String trigger}) {
+    _log('review_requested', {'trigger': trigger});
   }
 
   // ─── Navigation ───────────────────────────────────────────────────────────
 
-  /// Fired in SettingsScreen.initState — every time the settings screen opens.
   void logSettingsOpened() {
-    _analytics
-        .logEvent(name: 'settings_opened')
-        .catchError((_) {});
+    _log('settings_opened');
   }
 
   // ─── Social / Virality ────────────────────────────────────────────────────
 
   /// Fired when the Question DNA screen loads with enough data to show
-  /// oracle insights. Fires for all users (premium gate is visual only).
-  /// [dominantCategory] is null for balanced seekers or uncategorized history.
+  /// oracle insights. [dominantCategory] is null for balanced seekers.
   void logDnaInsightViewed({
     AnswerCategory? dominantCategory,
     required int totalQuestions,
   }) {
-    _analytics
-        .logEvent(
-          name: 'dna_insight_viewed',
-          parameters: <String, Object>{
-            'dominant_category': dominantCategory?.toJsonValue() ?? 'balanced',
-            'total_questions': totalQuestions,
-          },
-        )
-        .catchError((_) {});
+    _log('dna_insight_viewed', {
+      'dominant_category': dominantCategory?.toJsonValue() ?? 'balanced',
+      'total_questions': totalQuestions,
+    });
   }
 
-  /// Fired after the native share sheet is opened from any share surface
-  /// (AnswerScreen, HistoryScreen, FavoritesScreen).
-  /// [category] is null when the entry has no category (old history entries).
-  /// [answerLength] lets us understand whether short answers share more.
+  /// Fired after the native share sheet is closed.
   void logAnswerShared({AnswerCategory? category, required int answerLength}) {
-    _analytics
-        .logEvent(
-          name: 'answer_shared',
-          parameters: <String, Object>{
-            'category': category?.toJsonValue() ?? 'none',
-            'answer_length': answerLength,
-          },
-        )
-        .catchError((_) {});
+    _log('answer_shared', {
+      'category': category?.toJsonValue() ?? 'none',
+      'answer_length': answerLength,
+    });
   }
 }

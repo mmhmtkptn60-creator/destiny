@@ -26,7 +26,7 @@ class AnswerPoolService {
 
     // Personalisation data
     final name = prefs.getString('user_name');
-    final zodiac = _deriveZodiac(prefs.getString('user_birthday'));
+    final zodiac = deriveZodiac(prefs.getString('user_birthday'));
     final firstName =
         (name != null && name.isNotEmpty) ? name.split(' ').first : null;
 
@@ -65,7 +65,8 @@ class AnswerPoolService {
     }
   }
 
-  String? _deriveZodiac(String? birthdayStr) {
+  /// Western zodiac sign for an ISO-8601 birthday string, or null.
+  static String? deriveZodiac(String? birthdayStr) {
     if (birthdayStr == null) return null;
     try {
       final d = DateTime.parse(birthdayStr);

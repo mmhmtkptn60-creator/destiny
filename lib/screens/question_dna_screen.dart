@@ -8,6 +8,8 @@ import 'package:destiny/services/dna_insight_service.dart';
 import 'package:destiny/services/history_service.dart';
 import 'package:destiny/services/revenue_cat_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 // ── Data model ─────────────────────────────────────────────────────────────────
 
@@ -180,31 +182,23 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Color(0xFFFFD700)),
-        title: const Row(
+        title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.insights, color: Color(0xFFFFD700), size: 22),
-            SizedBox(width: 8),
+            const Icon(Icons.insights, color: AppColors.gold, size: 22),
+            const SizedBox(width: 8),
             Text(
               'Question DNA',
-              style: TextStyle(
-                color: Color(0xFFFFD700),
-                fontSize: 22,
-                fontWeight: FontWeight.w800,
-              ),
+              style: AppText.screenTitle.heavy,
             ),
           ],
         ),
       ),
       body: _isLoading
           ? const Center(
-              child: CircularProgressIndicator(color: Color(0xFFFFD700)),
+              child: CircularProgressIndicator(color: AppColors.gold),
             )
           : _buildBody(),
     );
@@ -244,51 +238,30 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
   Widget _buildHeader() {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF1A1B3A), Color(0xFF0D0E24)],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: const Color(0xFFFFD700).withValues(alpha: 0.2),
-          width: 1,
-        ),
-      ),
+      decoration: AppDecorations.card,
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-              ),
+              color: AppColors.gold,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(Icons.insights, color: Colors.black, size: 28),
+            child: const Icon(Icons.insights, color: AppColors.onGold, size: 28),
           ),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Your Question Patterns',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppText.title.bold,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Discover what you seek most',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.55),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: AppText.caption.medium,
                 ),
               ],
             ),
@@ -337,34 +310,19 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
   }) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1B3A),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.08),
-          width: 1,
-        ),
-      ),
+      decoration: AppDecorations.card,
       child: Column(
         children: [
-          Icon(icon, color: const Color(0xFFFFD700), size: 20),
+          Icon(icon, color: AppColors.gold, size: 20),
           const SizedBox(height: 8),
           Text(
             value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-            ),
+            style: AppText.screenTitle.heavy.primary,
           ),
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.5),
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppText.label,
             textAlign: TextAlign.center,
           ),
         ],
@@ -386,7 +344,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
                 filter: ui.ImageFilter.blur(sigmaX: 9, sigmaY: 9),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.62),
+                    color: AppColors.veil,
                     borderRadius: BorderRadius.circular(20),
                   ),
                   padding: const EdgeInsets.symmetric(
@@ -397,13 +355,11 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                          ),
+                          color: AppColors.gold,
                           shape: BoxShape.circle,
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFFFD700)
+                              color: AppColors.gold
                                   .withValues(alpha: 0.35),
                               blurRadius: 20,
                               spreadRadius: 2,
@@ -412,29 +368,20 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
                         ),
                         child: const Icon(
                           Icons.lock_outline_rounded,
-                          color: Colors.black,
+                          color: AppColors.onGold,
                           size: 32,
                         ),
                       ),
                       const SizedBox(height: 20),
-                      const Text(
+                      Text(
                         'Premium Insight',
-                        style: TextStyle(
-                          color: Color(0xFFFFD700),
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: AppText.heading.heavy.gold,
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'Unlock your full Question DNA\nand Oracle Insights to discover\nyour deepest patterns.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.75),
-                          fontSize: 14,
-                          height: 1.5,
-                          fontWeight: FontWeight.w500,
-                        ),
+                        style: AppText.bodySmall.medium.copyWith(height: 1.5),
                       ),
                       const SizedBox(height: 24),
                       GestureDetector(
@@ -445,32 +392,26 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
                             vertical: 14,
                           ),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                            ),
+                            color: AppColors.gold,
                             borderRadius: BorderRadius.circular(30),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFFFD700)
+                                color: AppColors.gold
                                     .withValues(alpha: 0.4),
                                 blurRadius: 16,
                                 spreadRadius: 1,
                               ),
                             ],
                           ),
-                          child: const Row(
+                          child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.workspace_premium,
-                                  color: Colors.black, size: 20),
-                              SizedBox(width: 8),
+                              const Icon(Icons.workspace_premium,
+                                  color: AppColors.onGold, size: 20),
+                              const SizedBox(width: 8),
                               Text(
                                 'Unlock Premium',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                                style: AppText.body.heavy.onGold,
                               ),
                             ],
                           ),
@@ -516,12 +457,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
   Widget _buildSectionLabel(String text) {
     return Text(
       text.toUpperCase(),
-      style: TextStyle(
-        color: Colors.white.withValues(alpha: 0.4),
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 2,
-      ),
+      style: AppText.label.bold.copyWith(letterSpacing: 2),
     );
   }
 
@@ -529,14 +465,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
 
   Widget _buildCategoryBreakdown(_DnaInsights ins) {
     return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1B3A),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
-          width: 1,
-        ),
-      ),
+      decoration: AppDecorations.card,
       padding: const EdgeInsets.all(20),
       child: Column(
         children: AnswerCategory.values.map((cat) {
@@ -572,20 +501,12 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             const SizedBox(width: 8),
             Text(
               category.label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppText.bodySmall.semiBold.primary,
             ),
             const Spacer(),
             Text(
               '$count',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.5),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppText.caption.semiBold,
             ),
             const SizedBox(width: 8),
             SizedBox(
@@ -593,11 +514,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
               child: Text(
                 pctLabel,
                 textAlign: TextAlign.right,
-                style: TextStyle(
-                  color: category.accentColor,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: AppText.caption.bold.copyWith(color: category.accentColor),
               ),
             ),
           ],
@@ -611,7 +528,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
                 Container(
                   height: 8,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.08),
+                    color: AppColors.cardBorder,
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),
@@ -687,20 +604,12 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
               children: [
                 Text(
                   cat.label,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                  ),
+                  style: AppText.heading.heavy,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   '$count question${count == 1 ? '' : 's'} · ${(pct * 100).round()}% of your readings',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.6),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
+                  style: AppText.caption.medium,
                 ),
               ],
             ),
@@ -713,11 +622,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             ),
             child: Text(
               '#1',
-              style: TextStyle(
-                color: cat.accentColor,
-                fontSize: 14,
-                fontWeight: FontWeight.w800,
-              ),
+              style: AppText.bodySmall.heavy.copyWith(color: cat.accentColor),
             ),
           ),
         ],
@@ -729,19 +634,10 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
 
   Widget _buildOracleInsightCard(OracleInsight insight) {
     final accentColor = insight.dominantCategory?.accentColor ??
-        const Color(0xFFFFD700);
+        AppColors.gold;
 
     return Container(
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF1E1040),
-            Color(0xFF0D0820),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
+      decoration: AppDecorations.card.copyWith(
         border: Border.all(
           color: accentColor.withValues(alpha: 0.3),
           width: 1,
@@ -760,10 +656,10 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
           // Header
           Container(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
-            decoration: BoxDecoration(
+            decoration: const BoxDecoration(
               border: Border(
                 bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: AppColors.cardBorder,
                   width: 1,
                 ),
               ),
@@ -788,21 +684,12 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
                     children: [
                       Text(
                         'Oracle Reading',
-                        style: TextStyle(
-                          color: accentColor,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.5,
-                        ),
+                        style: AppText.bodySmall.heavy.copyWith(color: accentColor, letterSpacing: 0.5),
                       ),
                       if (insight.dominantCategory != null)
                         Text(
                           '${insight.dominantCategory!.label} Seeker',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.45),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
+                          style: AppText.caption.medium,
                         ),
                     ],
                   ),
@@ -820,8 +707,8 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             icon: '🔮',
             label: 'Primary Insight',
             text: insight.primaryInsight,
-            textColor: Colors.white,
-            labelColor: Colors.white.withValues(alpha: 0.4),
+            textColor: AppColors.textPrimary,
+            labelColor: AppColors.textSecondary,
             bottomBorder: true,
           ),
 
@@ -830,8 +717,8 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             icon: '💡',
             label: 'Secondary Insight',
             text: insight.secondaryInsight,
-            textColor: Colors.white.withValues(alpha: 0.85),
-            labelColor: Colors.white.withValues(alpha: 0.4),
+            textColor: AppColors.textPrimary,
+            labelColor: AppColors.textSecondary,
             bottomBorder: true,
           ),
 
@@ -840,8 +727,8 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             icon: '🌱',
             label: 'Growth Suggestion',
             text: insight.growthSuggestion,
-            textColor: const Color(0xFF90EE90),
-            labelColor: const Color(0xFF66BB6A).withValues(alpha: 0.7),
+            textColor: AppColors.growth,
+            labelColor: AppColors.growth.withValues(alpha: 0.7),
             bottomBorder: false,
             isGrowth: true,
           ),
@@ -863,9 +750,9 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
       decoration: BoxDecoration(
         border: bottomBorder
-            ? Border(
+            ? const Border(
                 bottom: BorderSide(
-                  color: Colors.white.withValues(alpha: 0.06),
+                  color: AppColors.cardBorder,
                   width: 1,
                 ),
               )
@@ -880,25 +767,14 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
               const SizedBox(width: 6),
               Text(
                 label.toUpperCase(),
-                style: TextStyle(
-                  color: labelColor,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 1.5,
-                ),
+                style: AppText.label.bold.copyWith(color: labelColor, letterSpacing: 1.5),
               ),
             ],
           ),
           const SizedBox(height: 8),
           Text(
             text,
-            style: TextStyle(
-              color: textColor,
-              fontSize: 14,
-              fontWeight: isGrowth ? FontWeight.w500 : FontWeight.w600,
-              height: 1.55,
-              fontStyle: isGrowth ? FontStyle.italic : FontStyle.normal,
-            ),
+            style: AppText.bodySmall.copyWith(color: textColor, height: 1.55, fontStyle: isGrowth ? FontStyle.italic : FontStyle.normal),
           ),
         ],
       ),
@@ -908,14 +784,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
   Widget _buildInsightInsufficientData() {
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1B3A),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
-          width: 1,
-        ),
-      ),
+      decoration: AppDecorations.card,
       child: Row(
         children: [
           const Text('🔮', style: TextStyle(fontSize: 28)),
@@ -924,22 +793,14 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Building Your Reading…',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: AppText.body.bold,
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Ask at least 3 questions with a category selected to unlock your personalized Oracle Insight.',
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.55),
-                    fontSize: 13,
-                    height: 1.45,
-                  ),
+                  style: AppText.caption.copyWith(height: 1.45),
                 ),
               ],
             ),
@@ -956,55 +817,31 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
       onTap: _openPaywall,
       child: Container(
         padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              const Color(0xFF2D1B4E).withValues(alpha: 0.9),
-              const Color(0xFF1A1B3A),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: const Color(0xFFFFD700).withValues(alpha: 0.3),
-            width: 1,
-          ),
-        ),
+        decoration: AppDecorations.card,
         child: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                ),
+                color: AppColors.gold,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(Icons.workspace_premium,
-                  color: Colors.black, size: 22),
+                  color: AppColors.onGold, size: 22),
             ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Unlock Full DNA + Oracle Insights',
-                    style: TextStyle(
-                      color: Color(0xFFFFD700),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
+                    style: AppText.body.bold.gold,
                   ),
                   const SizedBox(height: 3),
                   Text(
                     'Category breakdown, your #1 topic, and a personalized Oracle Reading.',
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 13,
-                      height: 1.4,
-                    ),
+                    style: AppText.caption.copyWith(height: 1.4),
                   ),
                 ],
               ),
@@ -1012,7 +849,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             const SizedBox(width: 8),
             const Icon(
               Icons.arrow_forward_ios,
-              color: Color(0xFFFFD700),
+              color: AppColors.gold,
               size: 16,
             ),
           ],
@@ -1026,35 +863,20 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
   Widget _buildEmptyState() {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-      decoration: BoxDecoration(
-        color: const Color(0xFF1A1B3A),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: Colors.white.withValues(alpha: 0.07),
-          width: 1,
-        ),
-      ),
+      decoration: AppDecorations.card,
       child: Column(
         children: [
           const Text('🔮', style: TextStyle(fontSize: 48)),
           const SizedBox(height: 16),
           const Text(
             'No Questions Yet',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
+            style: AppText.heading,
           ),
           const SizedBox(height: 8),
           Text(
             'Ask your first question to start building your Question DNA.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.55),
-              fontSize: 14,
-              height: 1.5,
-            ),
+            style: AppText.bodySmall.copyWith(height: 1.5),
           ),
         ],
       ),
@@ -1066,25 +888,21 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFD700).withValues(alpha: 0.08),
+        color: AppColors.gold.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: const Color(0xFFFFD700).withValues(alpha: 0.25),
+          color: AppColors.gold.withValues(alpha: 0.25),
           width: 1,
         ),
       ),
       child: Row(
         children: [
-          const Icon(Icons.info_outline, color: Color(0xFFFFD700), size: 18),
+          const Icon(Icons.info_outline, color: AppColors.gold, size: 18),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Select a category when asking questions to see your breakdown.',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.7),
-                fontSize: 13,
-                height: 1.4,
-              ),
+              style: AppText.caption.copyWith(height: 1.4),
             ),
           ),
         ],
@@ -1101,6 +919,7 @@ class _QuestionDnaScreenState extends State<QuestionDnaScreen>
             builder: (context) => const RevenueCatPaywallScreen(
               question: '',
               showContinueFree: false,
+              placement: PaywallPlacement.questionDna,
             ),
           ),
         )

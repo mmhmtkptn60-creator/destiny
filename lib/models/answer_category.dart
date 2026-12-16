@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:destiny/theme/app_theme.dart';
 
 enum AnswerCategory { love, career, money, education, personalGrowth }
 
@@ -37,15 +38,15 @@ extension AnswerCategoryExtension on AnswerCategory {
   Color get accentColor {
     switch (this) {
       case AnswerCategory.love:
-        return const Color(0xFFE91E63);
+        return AppColors.categoryLove;
       case AnswerCategory.career:
-        return const Color(0xFF42A5F5);
+        return AppColors.categoryCareer;
       case AnswerCategory.money:
-        return const Color(0xFF66BB6A);
+        return AppColors.categoryMoney;
       case AnswerCategory.education:
-        return const Color(0xFFAB47BC);
+        return AppColors.categoryEducation;
       case AnswerCategory.personalGrowth:
-        return const Color(0xFFFF9800);
+        return AppColors.categoryGrowth;
     }
   }
 

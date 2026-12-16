@@ -1,7 +1,7 @@
 name: destiny
 description: Your path awaits...
 publish_to: 'none'
-version: 2.0.0+23
+version: 2.1.0+25
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
@@ -14,8 +14,8 @@ dependencies:
   url_launcher: ^6.3.2
   http: ^1.2.0
   flutter_dotenv: ^6.0.0
-  purchases_flutter: ^8.11.0
-  purchases_ui_flutter: ^8.2.3
+  purchases_flutter: ^10.8.0
+  purchases_ui_flutter: ^10.8.0
   # Firebase
   firebase_core: ^3.8.1
   firebase_analytics: ^11.0.0
@@ -29,9 +29,12 @@ dependencies:
   # Sharing
   screenshot: ^3.0.0
   share_plus: ^10.0.0
+  # In-app rating prompt
+  in_app_review: ^2.0.10
   path_provider: ^2.1.0
   # Timezone-safe scheduled notifications
   timezone: ^0.9.4
+  package_info_plus: ^9.0.1
 
 dev_dependencies:
   flutter_test:
@@ -93,10 +96,14 @@ flutter:
         - asset: assets/fonts/Nunito-BlackItalic.ttf
           weight: 900
           style: italic
+    # Serif face for the answers (OFL, see assets/fonts/PlayfairDisplay-OFL.txt)
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-Variable.ttf
     
   assets:
     - assets/images/logo.png
-    - assets/images/splash_screenn.png
+    - assets/fonts/PlayfairDisplay-OFL.txt
     - .env
 
  

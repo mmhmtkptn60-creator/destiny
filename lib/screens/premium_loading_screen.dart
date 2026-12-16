@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class PremiumLoadingScreen extends StatelessWidget {
   final Widget child;
@@ -13,34 +15,26 @@ class PremiumLoadingScreen extends StatelessWidget {
         if (snapshot.connectionState == ConnectionState.done) {
           return child;
         }
-        return Scaffold(
-          backgroundColor: Colors.black,
+        return AppScaffold(
           body: Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 const Icon(
                   Icons.workspace_premium,
-                  color: Color(0xFFFFD700),
+                  color: AppColors.gold,
                   size: 60,
                 ),
                 const SizedBox(height: 40),
                 const Text(
                   'Preparing Premium Features',
-                  style: TextStyle(
-                    color: Color(0xFFFFD700),
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppText.screenTitle,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 20),
                 Text(
                   'Discover the power of AI',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.8),
-                    fontSize: 16,
-                  ),
+                  style: AppText.body.muted,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 60),
@@ -48,13 +42,13 @@ class PremiumLoadingScreen extends StatelessWidget {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    border: Border.all(color: const Color(0xFFFFD700), width: 2),
+                    border: Border.all(color: AppColors.gold, width: 2),
                     borderRadius: BorderRadius.circular(30),
                   ),
                   child: const Padding(
                     padding: EdgeInsets.all(15.0),
                     child: CircularProgressIndicator(
-                      color: Color(0xFFFFD700),
+                      color: AppColors.gold,
                       strokeWidth: 2,
                     ),
                   ),

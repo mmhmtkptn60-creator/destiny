@@ -12,6 +12,10 @@ import 'package:destiny/services/user_quota_service.dart';
 import 'package:destiny/services/analytics_service.dart';
 import 'package:destiny/services/answer_pool_service.dart';
 import 'package:destiny/models/answer_category.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
+import 'package:destiny/widgets/fade_route.dart';
+import 'package:destiny/widgets/sparkle_animation.dart';
 
 class LoadingScreen extends StatefulWidget {
   final String question;
@@ -61,7 +65,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
       if (!mounted) return;
       AnalyticsService().logAnswerReceived(isPremium: false);
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
+        FadeRoute(
           builder: (context) => AnswerScreen(
             question: widget.question,
             answer: answer,
@@ -73,12 +77,6 @@ class _LoadingScreenState extends State<LoadingScreen> {
     }
 
     final prefs = await SharedPreferences.getInstance();
-    int questionCount = prefs.getInt('question_count') ?? 0;
-    bool isFirstTime = prefs.getBool('is_first_time') ?? true;
-
-    questionCount++;
-    await prefs.setInt('question_count', questionCount);
-
     final cachedPremium = prefs.getBool('is_premium') ?? false;
     await RevenueCatService().getCustomerInfo();
     final isPremiumFromRC = await RevenueCatService().isPremiumUser();
@@ -93,6 +91,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
 
       if (!canAsk) {
         debugPrint('⚠️ Günlük limit aşıldı ($dailyCount/${UserQuotaService.dailyQuestionLimit})');
+        AnalyticsService().logDailyLimitReached(dailyCount: dailyCount);
         if (mounted) {
           _showLimitReachedDialog();
         }
@@ -103,29 +102,24 @@ class _LoadingScreenState extends State<LoadingScreen> {
       debugPrint('✅ Günlük soru sayısı: ${dailyCount + 1}/${UserQuotaService.dailyQuestionLimit}');
     }
 
-    // Paywall tetikleyicisi (ilk kullanım veya her 4. soruda)
-    if (!isPremium && (isFirstTime || (questionCount > 0 && questionCount % 4 == 0))) {
-      if (isFirstTime) {
-        await prefs.setBool('is_first_time', false);
-      }
-      if (!mounted) return;
-      AnalyticsService().logPaywallShown();
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(
-          builder: (context) => RevenueCatPaywallScreen(
-            question: widget.question,
-            showContinueFree: true,
-            category: widget.category,
-          ),
-        ),
-      );
-      return;
-    }
+    // No paywall before an answer: every question gets answered first.
+    // The paywall only opens when the daily limit is reached, from the
+    // "Unlock AI interpretation" button on the answer screen, or from the
+    // Upgrade button.
+    AnalyticsService().logQuestionAsked(
+      isPremium: isPremium,
+      category: widget.category,
+      questionLength: widget.question.length,
+      source: isPremium ? 'premium' : 'quota',
+    );
 
     String answer;
     if (isPremium) {
       debugPrint('✨ Premium - AI yanıtı oluşturuluyor...');
-      answer = await AIService().generateResponse(widget.question);
+      answer = await AIService().generateResponse(
+        widget.question,
+        category: widget.category,
+      );
     } else {
       debugPrint('ℹ️ Free - Kişiselleştirilmiş yanıt gösteriliyor');
       answer = await AnswerPoolService().getAnswer(category: widget.category);
@@ -134,7 +128,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
     if (!mounted) return;
     AnalyticsService().logAnswerReceived(isPremium: isPremium);
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
+      FadeRoute(
         builder: (context) => AnswerScreen(
           question: widget.question,
           answer: answer,
@@ -147,11 +141,17 @@ class _LoadingScreenState extends State<LoadingScreen> {
   /// Reklam izlendikten SONRA (ödül kazanıldığında) cevabı göster
   Future<void> _processQuestionAfterAd() async {
     if (!mounted) return;
+    AnalyticsService().logQuestionAsked(
+      isPremium: false,
+      category: widget.category,
+      questionLength: widget.question.length,
+      source: 'rewarded_ad',
+    );
     final answer = await AnswerPoolService().getAnswer(category: widget.category);
     if (!mounted) return;
     AnalyticsService().logAnswerReceived(isPremium: false);
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
+      FadeRoute(
         builder: (context) => AnswerScreen(
           question: widget.question,
           answer: answer,
@@ -187,7 +187,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0xFF1A1B3A), Color(0xFF0D0D1A)],
+                  colors: [AppColors.cardSolid, AppColors.backgroundTop],
                 ),
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(30),
@@ -201,7 +201,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.3),
+                      color: AppColors.disabled,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -218,61 +218,39 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  const Color(0xFFFFD700).withValues(alpha: 0.2),
-                                  const Color(0xFFFFA500).withValues(alpha: 0.1),
+                                  AppColors.gold.withValues(alpha: 0.2),
+                                  AppColors.gold.withValues(alpha: 0.1),
                                 ],
                               ),
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: const Color(0xFFFFD700).withValues(alpha: 0.3),
+                                color: AppColors.gold.withValues(alpha: 0.3),
                                 width: 2,
                               ),
                             ),
                             child: const Icon(
                               Icons.hourglass_empty_rounded,
-                              color: Color(0xFFFFD700),
+                              color: AppColors.gold,
                               size: 50,
                             ),
                           ),
                           const SizedBox(height: 20),
-                          const Text(
+                          Text(
                             'Daily Limit Reached',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: AppText.screenTitle.heavy.primary,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 8),
                           Text(
                             'You\'ve used all your free questions for today.',
-                            style: TextStyle(
-                              color: Colors.white.withValues(alpha: 0.7),
-                              fontSize: 15,
-                              fontWeight: FontWeight.w500,
-                            ),
+                            style: AppText.body.medium.muted,
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 20),
                           // Geri sayım kartı
                           Container(
                             padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  Colors.white.withValues(alpha: 0.1),
-                                  Colors.white.withValues(alpha: 0.05),
-                                ],
-                              ),
-                              borderRadius: BorderRadius.circular(20),
-                              border: Border.all(
-                                color: Colors.white.withValues(alpha: 0.1),
-                                width: 1,
-                              ),
-                            ),
+                            decoration: AppDecorations.card,
                             child: Column(
                               children: [
                                 Row(
@@ -280,30 +258,20 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                   children: [
                                     const Icon(
                                       Icons.access_time_rounded,
-                                      color: Color(0xFFFFD700),
+                                      color: AppColors.gold,
                                       size: 20,
                                     ),
                                     const SizedBox(width: 8),
                                     Text(
                                       'Questions reset in',
-                                      style: TextStyle(
-                                        color: Colors.white.withValues(alpha: 0.7),
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w500,
-                                      ),
+                                      style: AppText.bodySmall.medium,
                                     ),
                                   ],
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
                                   _formatDuration(timeUntilMidnight),
-                                  style: const TextStyle(
-                                    color: Color(0xFFFFD700),
-                                    fontSize: 42,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: 4,
-                                    fontFeatures: [FontFeature.tabularFigures()],
-                                  ),
+                                  style: AppText.hero.heavy.gold.copyWith(letterSpacing: 4, fontFeatures: [const FontFeature.tabularFigures()], fontSize: 42),
                                 ),
                                 const SizedBox(height: 8),
                                 Row(
@@ -321,9 +289,9 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                   borderRadius: BorderRadius.circular(10),
                                   child: LinearProgressIndicator(
                                     value: progress,
-                                    backgroundColor: Colors.white.withValues(alpha: 0.1),
+                                    backgroundColor: AppColors.cardBorder,
                                     valueColor: const AlwaysStoppedAnimation<Color>(
-                                        Color(0xFFFFD700)),
+                                        AppColors.gold),
                                     minHeight: 8,
                                   ),
                                 ),
@@ -339,13 +307,13 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  const Color(0xFFFFD700).withValues(alpha: 0.15),
-                                  const Color(0xFFFFA500).withValues(alpha: 0.05),
+                                  AppColors.gold.withValues(alpha: 0.15),
+                                  AppColors.gold.withValues(alpha: 0.05),
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(20),
                               border: Border.all(
-                                color: const Color(0xFFFFD700).withValues(alpha: 0.3),
+                                color: AppColors.gold.withValues(alpha: 0.3),
                                 width: 1,
                               ),
                             ),
@@ -356,33 +324,26 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                     Container(
                                       padding: const EdgeInsets.all(10),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFFFD700),
+                                        color: AppColors.gold,
                                         borderRadius: BorderRadius.circular(12),
                                       ),
                                       child: const Icon(
                                         Icons.workspace_premium,
-                                        color: Colors.black,
+                                        color: AppColors.onGold,
                                         size: 24,
                                       ),
                                     ),
                                     const SizedBox(width: 16),
-                                    const Column(
+                                    Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
                                         Text(
                                           'Go Premium',
-                                          style: TextStyle(
-                                            color: Color(0xFFFFD700),
-                                            fontSize: 20,
-                                            fontWeight: FontWeight.w700,
-                                          ),
+                                          style: AppText.heading.gold,
                                         ),
-                                        Text(
+                                        const Text(
                                           'Unlock all features',
-                                          style: TextStyle(
-                                            color: Colors.white70,
-                                            fontSize: 14,
-                                          ),
+                                          style: AppText.bodySmall,
                                         ),
                                       ],
                                     ),
@@ -396,7 +357,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                     Icons.psychology, 'Deep AI-powered personal readings'),
                                 const SizedBox(height: 12),
                                 _buildBenefitRow(
-                                    Icons.auto_awesome, 'Answers tailored to your birth chart'),
+                                    Icons.auto_awesome, 'Answers that know your name and sign'),
                               ],
                             ),
                           ),
@@ -439,29 +400,22 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                               ScaffoldMessenger.of(context).showSnackBar(
                                                 const SnackBar(
                                                   content: Text('Ad not ready, please try again.'),
-                                                  backgroundColor: Colors.orange,
+                                                  backgroundColor: AppColors.cardSolid,
                                                 ),
                                               );
                                             }
                                           }
                                         }
                                       : null,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: canWatch
-                                        ? Colors.green
-                                        : Colors.grey.shade700,
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                    ),
-                                    elevation: 0,
-                                  ),
+                                  style: ElevatedButton.styleFrom(backgroundColor: canWatch
+                                        ? AppColors.success
+                                        : AppColors.disabled),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Icon(
                                         Icons.play_circle_fill,
-                                        color: canWatch ? Colors.white : Colors.grey,
+                                        color: canWatch ? AppColors.textPrimary : AppColors.textSecondary,
                                         size: 22,
                                       ),
                                       const SizedBox(width: 8),
@@ -469,11 +423,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                         canWatch
                                             ? 'Watch Ad for +1 Question ($remaining left)'
                                             : 'No Ads Remaining Today',
-                                        style: TextStyle(
-                                          color: canWatch ? Colors.white : Colors.grey,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                        style: AppText.body.semiBold.copyWith(color: canWatch ? AppColors.textPrimary : AppColors.textSecondary),
                                       ),
                                     ],
                                   ),
@@ -496,30 +446,19 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                       question: widget.question,
                                       showContinueFree: false,
                                       category: widget.category,
+                                      placement: PaywallPlacement.dailyLimit,
                                     ),
                                   ),
                                 );
                               },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFFD700),
-                                padding: const EdgeInsets.symmetric(vertical: 16),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                elevation: 0,
-                              ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(Icons.star, color: Colors.black, size: 22),
-                                  SizedBox(width: 8),
+                                  const Icon(Icons.star, color: AppColors.onGold, size: 22),
+                                  const SizedBox(width: 8),
                                   Text(
                                     'Unlock Premium',
-                                    style: TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                    ),
+                                    style: AppText.body.bold.onGold,
                                   ),
                                 ],
                               ),
@@ -539,11 +478,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                             },
                             child: Text(
                               'I\'ll wait until tomorrow',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.5),
-                                fontSize: 15,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: AppText.body.medium.muted,
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -570,16 +505,12 @@ class _LoadingScreenState extends State<LoadingScreen> {
   Widget _buildBenefitRow(IconData icon, String text) {
     return Row(
       children: [
-        Icon(icon, color: const Color(0xFFFFD700), size: 20),
+        Icon(icon, color: AppColors.gold, size: 20),
         const SizedBox(width: 12),
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-            ),
+            style: AppText.body.medium,
           ),
         ),
       ],
@@ -589,11 +520,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
   Widget _buildTimeLabel(String label) {
     return Text(
       label,
-      style: TextStyle(
-        color: Colors.white.withValues(alpha: 0.5),
-        fontSize: 11,
-        fontWeight: FontWeight.w500,
-      ),
+      style: AppText.label.medium,
     );
   }
 
@@ -615,44 +542,21 @@ class LoadingWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
+    return AppScaffold(
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text(
+            Text(
               'Ask Destiny',
-              style: TextStyle(
-                color: Color(0xFFFFD700),
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-              ),
+              style: AppText.hero.gold,
             ),
-            const SizedBox(height: 100),
-            Container(
-              width: 60,
-              height: 60,
-              decoration: BoxDecoration(
-                border: Border.all(color: const Color(0xFFFFD700), width: 2),
-                borderRadius: BorderRadius.circular(30),
-              ),
-              child: const Padding(
-                padding: EdgeInsets.all(15.0),
-                child: CircularProgressIndicator(
-                  color: Color(0xFFFFD700),
-                  strokeWidth: 2,
-                ),
-              ),
-            ),
-            const SizedBox(height: 40),
+            const SizedBox(height: 32),
+            const SparkleAnimation(),
+            const SizedBox(height: 32),
             Text(
               isPremium ? 'AI is reading your destiny...' : 'Consulting the stars...',
-              style: const TextStyle(
-                color: Color(0xFFFFD700),
-                fontSize: 18,
-                fontWeight: FontWeight.w500,
-              ),
+              style: AppText.title.medium.gold,
             ),
           ],
         ),

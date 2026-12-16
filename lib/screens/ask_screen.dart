@@ -8,9 +8,12 @@ import 'package:destiny/screens/favorites_screen.dart';
 import 'package:destiny/screens/question_dna_screen.dart';
 import 'package:destiny/services/revenue_cat_service.dart';
 import 'package:destiny/services/analytics_service.dart';
+import 'package:destiny/services/answer_pool_service.dart';
 import 'package:destiny/widgets/premium_badge.dart';
 import 'package:destiny/models/answer_category.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class AskScreen extends StatefulWidget {
   const AskScreen({super.key});
@@ -25,6 +28,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
   bool _isPremium = false;
   bool _isCheckingPremium = true;
   AnswerCategory? _selectedCategory;
+  final List<String> _exampleQuestions = QuestionValidator.getExampleQuestions(3);
 
   @override
   void initState() {
@@ -78,6 +82,13 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
     
     // RevenueCat sonucunu kaydet
     await prefs.setBool('is_premium', isPremiumFromRC);
+    AnalyticsService().setPremiumProperty(isPremiumFromRC);
+    AnalyticsService().setProfileProperties(
+      hasName: (prefs.getString('user_name') ?? '').trim().isNotEmpty,
+      hasZodiac: AnswerPoolService.deriveZodiac(
+              prefs.getString('user_birthday')) !=
+          null,
+    );
     
     if (mounted) {
       setState(() {
@@ -109,49 +120,36 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
         showDialog(
           context: context,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF1A1A1A),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
             title: Row(
               children: [
                 Container(
                   padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFFFD700), Color(0xFFFFA500)],
-                    ),
+                  decoration: const BoxDecoration(
+                    color: AppColors.gold,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
                     Icons.workspace_premium,
-                    color: Colors.black,
+                    color: AppColors.onGold,
                     size: 24,
                   ),
                 ),
                 const SizedBox(width: 12),
-                const Text(
+                Text(
                   'Already Premium',
-                  style: TextStyle(
-                    color: Color(0xFFFFD700),
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: AppText.heading.gold,
                 ),
               ],
             ),
             content: const Text(
               'You are already a Premium member! Enjoy unlimited AI-powered answers.',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-              ),
+              style: AppText.body,
             ),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(),
                 style: TextButton.styleFrom(
-                  backgroundColor: const Color(0xFFFFD700).withOpacity(0.1),
+                  backgroundColor: AppColors.gold.withValues(alpha: 0.1),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
                     vertical: 12,
@@ -160,13 +158,9 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
-                child: const Text(
+                child: Text(
                   'Got it!',
-                  style: TextStyle(
-                    color: Color(0xFFFFD700),
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: AppText.body.semiBold.gold,
                 ),
               ),
             ],
@@ -206,10 +200,8 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         automaticallyImplyLeading: false,
         centerTitle: true,
         leadingWidth: 130,
@@ -225,7 +217,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                     MaterialPageRoute(builder: (context) => const HistoryScreen()),
                   );
                 },
-                child: const Icon(Icons.history, color: Colors.white, size: 28),
+                child: const Icon(Icons.history, color: AppColors.textPrimary, size: 28),
               ),
               const SizedBox(width: 14),
               GestureDetector(
@@ -235,7 +227,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                     MaterialPageRoute(builder: (context) => const FavoritesScreen()),
                   );
                 },
-                child: const Icon(Icons.favorite_border, color: Colors.white, size: 28),
+                child: const Icon(Icons.favorite_border, color: AppColors.textPrimary, size: 28),
               ),
               const SizedBox(width: 14),
               GestureDetector(
@@ -245,7 +237,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                     MaterialPageRoute(builder: (context) => const QuestionDnaScreen()),
                   );
                 },
-                child: const Icon(Icons.insights, color: Colors.white, size: 26),
+                child: const Icon(Icons.insights, color: AppColors.textPrimary, size: 26),
               ),
             ],
           ),
@@ -261,12 +253,12 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                         const SnackBar(
                           content: Row(
                             children: [
-                              Icon(Icons.workspace_premium, color: Colors.black),
+                              Icon(Icons.workspace_premium, color: AppColors.onGold),
                               SizedBox(width: 8),
                               Text('✨ You are a Premium member!'),
                             ],
                           ),
-                          backgroundColor: Color(0xFFFFD700),
+                          backgroundColor: AppColors.gold,
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
@@ -278,14 +270,13 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
             Padding(
               padding: const EdgeInsets.only(right: 8.0),
               child: PremiumUpgradeButton(
-                compact: true,
                 onTap: _openPaywall,
               ),
             ),
           if (_isPremium)
             const SizedBox(width: 48), // Sol tarafla simetri için boşluk
           IconButton(
-            icon: const Icon(Icons.more_horiz, color: Colors.white, size: 28),
+            icon: const Icon(Icons.more_horiz, color: AppColors.textPrimary, size: 28),
             onPressed: () {
               Navigator.push(
                 context,
@@ -295,7 +286,6 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
           ),
         ],
       ),
-      resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: SingleChildScrollView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -314,20 +304,15 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                 _buildCategorySelector(),
                 const SizedBox(height: 16),
                 Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
+                  decoration: AppDecorations.card,
                   child: TextFormField(
                     controller: _questionController,
-                    style: const TextStyle(color: Colors.white),
+                    style: AppText.body,
                     decoration: InputDecoration(
                       hintText: 'What would you like to ask?',
-                      hintStyle: TextStyle(
-                        color: Colors.white.withOpacity(0.5),
-                      ),
+                      hintStyle: AppText.body.muted,
                       border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(15),
+                        borderRadius: BorderRadius.circular(AppRadius.card),
                         borderSide: BorderSide.none,
                       ),
                       contentPadding: const EdgeInsets.all(20),
@@ -343,7 +328,6 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                       final validationResult = QuestionValidator.validateQuestion(question);
                       
                       if (validationResult.isValid) {
-                        AnalyticsService().logQuestionAsked(isPremium: _isPremium);
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (context) => LoadingScreen(
@@ -363,17 +347,14 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                               children: [
                                 Text(validationResult.message),
                                 const SizedBox(height: 16),
-                                const Text(
+                                Text(
                                   'Example:',
-                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                  style: AppText.bodySmall.bold,
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
                                   QuestionValidator.getExampleQuestion(),
-                                  style: const TextStyle(
-                                    fontStyle: FontStyle.italic,
-                                    color: Colors.grey,
-                                  ),
+                                  style: AppText.bodySmall.copyWith(fontStyle: FontStyle.italic),
                                 ),
                               ],
                             ),
@@ -388,31 +369,16 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                       }
                     }
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    padding: const EdgeInsets.symmetric(vertical: 15),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(15),
-                    ),
-                  ),
-                  child: const Text(
+                  child: Text(
                     'Ask',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppText.title.bold.onGold,
                   ),
                 ),
                 const SizedBox(height: 20),
-                // Premium duruma göre farklı widget göster
+                // Premium: active card. Free: short guide + example questions
+                // (the Upgrade button stays in the app bar).
                 if (!_isCheckingPremium)
-                  _isPremium
-                      ? _buildPremiumActiveCard()
-                      : PremiumUpgradeButton(
-                          compact: false,
-                          onTap: _openPaywall,
-                        ),
+                  _isPremium ? _buildPremiumActiveCard() : _buildFirstStepsGuide(),
               ],
             ),
           ),
@@ -442,12 +408,12 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                 decoration: BoxDecoration(
                   color: isSelected
                       ? cat.accentColor
-                      : Colors.white.withOpacity(0.08),
+                      : AppColors.card,
                   borderRadius: BorderRadius.circular(22),
                   border: Border.all(
                     color: isSelected
                         ? cat.accentColor
-                        : Colors.white.withOpacity(0.2),
+                        : AppColors.cardBorder,
                     width: 1,
                   ),
                 ),
@@ -458,14 +424,9 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                     const SizedBox(width: 6),
                     Text(
                       cat.label,
-                      style: TextStyle(
-                        color: isSelected
-                            ? Colors.white
-                            : Colors.white.withOpacity(0.6),
-                        fontSize: 13,
-                        fontWeight:
-                            isSelected ? FontWeight.w700 : FontWeight.w500,
-                      ),
+                      style: AppText.caption.copyWith(color: isSelected
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary),
                     ),
                   ],
                 ),
@@ -477,22 +438,64 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
     );
   }
 
+  Widget _buildFirstStepsGuide() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Hold a question in your mind, type it above and tap Ask. '
+          'Not sure where to start? Try one of these:',
+          textAlign: TextAlign.center,
+          style: AppText.bodySmall.copyWith(height: 1.5),
+        ),
+        const SizedBox(height: 14),
+        ..._exampleQuestions.map(
+          (example) => Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              onTap: () {
+                _questionController.text = example;
+                _questionController.selection = TextSelection.collapsed(
+                  offset: example.length,
+                );
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: AppDecorations.card,
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.auto_awesome,
+                      color: AppColors.gold,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        example,
+                        style: AppText.body.medium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildPremiumActiveCard() {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFFFFD700),
-            Color(0xFFFFA500),
-          ],
-        ),
+        color: AppColors.gold,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFFFD700).withOpacity(0.3),
+            color: AppColors.gold.withValues(alpha: 0.3),
             blurRadius: 15,
             spreadRadius: 2,
           ),
@@ -506,33 +509,26 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: AppColors.onGold.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.workspace_premium,
-                  color: Colors.black,
+                  color: AppColors.onGold,
                   size: 32,
                 ),
               ),
               const SizedBox(width: 12),
-              const Column(
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'Premium Active',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: AppText.screenTitle.onGold,
                   ),
                   Text(
                     'Unlimited AI-powered answers',
-                    style: TextStyle(
-                      color: Colors.black87,
-                      fontSize: 14,
-                    ),
+                    style: AppText.bodySmall.onGold,
                   ),
                 ],
               ),
@@ -542,7 +538,7 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: AppColors.onGold.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Row(
@@ -557,29 +553,25 @@ class _AskScreenState extends State<AskScreen> with WidgetsBindingObserver {
                   label: 'AI Powered',
                 ),
                 _PremiumFeatureItem(
-                  icon: Icons.bolt,
-                  label: 'Priority',
+                  icon: Icons.auto_awesome,
+                  label: 'Personal',
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          const Row(
+          Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
+              const Icon(
                 Icons.check_circle,
-                color: Colors.black,
+                color: AppColors.onGold,
                 size: 18,
               ),
-              SizedBox(width: 8),
+              const SizedBox(width: 8),
               Text(
                 'Thank you for supporting Destiny! ✨',
-                style: TextStyle(
-                  color: Colors.black87,
-                  fontSize: 13,
-                  fontStyle: FontStyle.italic,
-                ),
+                style: AppText.caption.onGold.copyWith(fontStyle: FontStyle.italic),
               ),
             ],
           ),
@@ -604,17 +596,13 @@ class _PremiumFeatureItem extends StatelessWidget {
       children: [
         Icon(
           icon,
-          color: Colors.black,
+          color: AppColors.onGold,
           size: 28,
         ),
         const SizedBox(height: 4),
         Text(
           label,
-          style: const TextStyle(
-            color: Colors.black87,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-          ),
+          style: AppText.caption.bold.onGold,
         ),
       ],
     );

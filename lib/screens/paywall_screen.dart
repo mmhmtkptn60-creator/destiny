@@ -8,17 +8,21 @@ import 'package:destiny/screens/loading_screen.dart';
 import 'package:destiny/screens/premium_activation_screen.dart';
 import 'package:destiny/models/answer_category.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:destiny/theme/app_theme.dart';
+import 'package:destiny/widgets/cosmic_background.dart';
 
 class PaywallScreen extends StatefulWidget {
   final String question;
   final bool showContinueFree;
   final AnswerCategory? category;
+  final String placement;
 
   const PaywallScreen({
     super.key,
     required this.question,
     this.showContinueFree = false,
     this.category,
+    this.placement = 'upgrade_button',
   });
 
   @override
@@ -37,7 +41,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
   @override
   void initState() {
     super.initState();
-    AnalyticsService().logPaywallShown();
+    // paywall_shown is logged once by RevenueCatPaywallScreen, which opens
+    // this screen only as a fallback.
     _loadUserName();
     _loadOfferings();
   }
@@ -99,7 +104,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       
       if (success) {
         // Premium durumunu SharedPreferences'a kaydet
-        AnalyticsService().logPurchaseCompleted();
+        AnalyticsService().logPurchaseCompleted(placement: widget.placement);
         final prefs = await SharedPreferences.getInstance();
         await prefs.setBool('is_premium', true);
         await prefs.setInt('premium_timestamp', DateTime.now().millisecondsSinceEpoch);
@@ -119,22 +124,28 @@ class _PaywallScreenState extends State<PaywallScreen> {
         }
       }
     } on PlatformException catch (e) {
-      if (mounted) {
-        // Özel hata mesajları
-        if (e.code == '15' || e.message?.contains('already in progress') == true) {
-          _showError('Lütfen bekleyin, işlem devam ediyor...');
-          // Biraz bekle ve tekrar dene
-          await Future.delayed(const Duration(seconds: 2));
-          setState(() => _isPurchasing = false);
-        } else if (e.code == 'purchase_cancelled') {
-          _showError('Purchase was cancelled.');
-        } else {
-          _showError('Purchase error: ${e.message}');
+      final code = PurchasesErrorHelper.getErrorCode(e);
+      if (code == PurchasesErrorCode.purchaseCancelledError) {
+        // User closed the store sheet: not an error, stay on the paywall.
+        AnalyticsService().logPurchaseCancelled(placement: widget.placement);
+      } else {
+        AnalyticsService().logPurchaseFailed(
+          placement: widget.placement,
+          errorCode: code.name,
+        );
+        if (mounted) {
+          _showError(code == PurchasesErrorCode.operationAlreadyInProgressError
+              ? 'Please wait, a purchase is already in progress.'
+              : 'The purchase could not be completed. Please try again.');
         }
       }
     } catch (e) {
+      AnalyticsService().logPurchaseFailed(
+        placement: widget.placement,
+        errorCode: 'unknown',
+      );
       if (mounted) {
-        _showError('Beklenmeyen hata: $e');
+        _showError('Something went wrong. Please try again.');
       }
     } finally {
       if (mounted) {
@@ -156,6 +167,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
       await Future.delayed(const Duration(milliseconds: 300));
       
       final success = await _revenueCatService.restorePurchases();
+      AnalyticsService().logRestoreResult(restored: success);
       
       if (mounted) {
         setState(() => _isPurchasing = false);
@@ -183,8 +195,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
     } on PlatformException catch (e) {
       if (mounted) {
         setState(() => _isPurchasing = false);
-        if (e.code == '15' || e.message?.contains('already in progress') == true) {
-          _showError('Please wait, operation in progress...');
+        if (PurchasesErrorHelper.getErrorCode(e) ==
+            PurchasesErrorCode.operationAlreadyInProgressError) {
+          _showError('Please wait, an operation is already in progress.');
         } else {
           _showRestoreResultDialog(
             success: false,
@@ -214,21 +227,17 @@ class _PaywallScreenState extends State<PaywallScreen> {
       context: context,
       barrierDismissible: false,
       builder: (context) => AlertDialog(
-        backgroundColor: const Color(0xFF1A1A1A),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
         title: Row(
           children: [
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: success ? const Color(0xFFFFD700) : Colors.red.withOpacity(0.2),
+                color: success ? AppColors.gold : AppColors.danger.withValues(alpha: 0.2),
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 success ? Icons.check : Icons.error_outline,
-                color: success ? Colors.black : Colors.red,
+                color: success ? AppColors.onGold : AppColors.danger,
                 size: 24,
               ),
             ),
@@ -236,21 +245,14 @@ class _PaywallScreenState extends State<PaywallScreen> {
             Expanded(
               child: Text(
                 title,
-                style: TextStyle(
-                  color: success ? const Color(0xFFFFD700) : Colors.red,
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: AppText.title.bold.copyWith(color: success ? AppColors.gold : AppColors.danger),
               ),
             ),
           ],
         ),
         content: Text(
           message,
-          style: const TextStyle(
-            color: Colors.white70,
-            fontSize: 15,
-          ),
+          style: AppText.body.muted,
         ),
         actions: [
           TextButton(
@@ -263,8 +265,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
             },
             style: TextButton.styleFrom(
               backgroundColor: success 
-                  ? const Color(0xFFFFD700).withOpacity(0.1)
-                  : Colors.white.withOpacity(0.1),
+                  ? AppColors.gold.withValues(alpha: 0.1)
+                  : AppColors.cardBorder,
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -272,10 +274,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
             ),
             child: Text(
               'OK',
-              style: TextStyle(
-                color: success ? const Color(0xFFFFD700) : Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
+              style: AppText.body.semiBold.copyWith(color: success ? AppColors.gold : AppColors.textPrimary),
             ),
           ),
         ],
@@ -287,7 +286,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: Colors.red,
+        backgroundColor: AppColors.dangerSurface,
       ),
     );
   }
@@ -330,16 +329,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !_isPurchasing,  // İşlem devam ederken geri tuşunu engelle
-      child: Scaffold(
-      backgroundColor: Colors.black,
+      child: AppScaffold(
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
         actions: [
           IconButton(
             icon: Icon(
               Icons.close, 
-              color: _isPurchasing ? Colors.grey : Colors.white,
+              color: _isPurchasing ? AppColors.textSecondary : AppColors.textPrimary,
             ),
             onPressed: _isPurchasing 
                 ? null  // İşlem devam ederken kapatma
@@ -353,7 +349,7 @@ class _PaywallScreenState extends State<PaywallScreen> {
         child: _isLoading
             ? const Center(
                 child: CircularProgressIndicator(
-                  color: Color(0xFFFFD700),
+                  color: AppColors.gold,
                 ),
               )
             : _buildContent(),
@@ -371,36 +367,25 @@ class _PaywallScreenState extends State<PaywallScreen> {
           children: [
           const Icon(
             Icons.auto_awesome,
-            color: Color(0xFFFFD700),
+            color: AppColors.gold,
             size: 40,
           ),
           const SizedBox(height: 16),
           Text(
-            'Merhaba, ${_userName ?? 'User'}!',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 22,
-              fontWeight: FontWeight.w600,
-            ),
+            'Hello, ${_userName ?? 'there'}!',
+            style: AppText.screenTitle.semiBold.primary,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Unlock AI Power',
-            style: TextStyle(
-              color: Color(0xFFFFD700),
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppText.display.bold.gold,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 12),
-          Text(
+          const Text(
             'Get personalized, detailed answers with advanced AI',
-            style: TextStyle(
-              color: Colors.white.withOpacity(0.8),
-              fontSize: 14,
-            ),
+            style: AppText.bodySmall,
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -408,28 +393,25 @@ class _PaywallScreenState extends State<PaywallScreen> {
           // Özellikler
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1A1A1A),
-              borderRadius: BorderRadius.circular(16),
-            ),
+            decoration: AppDecorations.card,
             child: Column(
               children: [
                 _buildFeature(
-                  icon: Icons.star,
-                  title: 'Unlimited AI Answers',
-                  description: 'Unlimited access to all your questions',
+                  icon: Icons.auto_awesome,
+                  title: 'AI answers written for your exact question',
+                  description: 'Not a random card: a reading about what you asked',
+                ),
+                const SizedBox(height: 12),
+                _buildFeature(
+                  icon: Icons.all_inclusive,
+                  title: 'Unlimited questions',
+                  description: 'No daily limit, ask whenever you need',
                 ),
                 const SizedBox(height: 12),
                 _buildFeature(
                   icon: Icons.psychology,
-                  title: 'Personalized Guidance',
-                  description: 'AI-powered guidance tailored for you',
-                ),
-                const SizedBox(height: 12),
-                _buildFeature(
-                  icon: Icons.workspace_premium,
-                  title: 'Priority Support',
-                  description: 'Dedicated premium support team',
+                  title: 'Personal to you',
+                  description: 'Readings that use your name and zodiac sign',
                 ),
               ],
             ),
@@ -441,7 +423,8 @@ class _PaywallScreenState extends State<PaywallScreen> {
           if (_offerings?.current?.availablePackages != null)
             ..._offerings!.current!.availablePackages.map((package) {
               final isSelected = package == _selectedPackage;
-              final isWeekly = package.packageType == PackageType.weekly;
+              final intro = package.storeProduct.introductoryPrice;
+              final hasFreeTrial = intro != null && intro.price == 0;
               
               return Padding(
                 padding: const EdgeInsets.only(bottom: 12),
@@ -455,15 +438,15 @@ class _PaywallScreenState extends State<PaywallScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: isSelected 
-                          ? const Color(0xFFFFD700).withOpacity(0.1)
-                          : const Color(0xFF1A1A1A),
+                          ? AppColors.gold.withValues(alpha: 0.1)
+                          : AppColors.card,
                       border: Border.all(
                         color: isSelected 
-                            ? const Color(0xFFFFD700)
-                            : Colors.white.withOpacity(0.2),
+                            ? AppColors.gold
+                            : AppColors.cardBorder,
                         width: 2,
                       ),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
                     ),
                     child: Stack(
                       children: [
@@ -475,37 +458,26 @@ class _PaywallScreenState extends State<PaywallScreen> {
                               children: [
                                 Text(
                                   _getPackageTitle(package),
-                                  style: TextStyle(
-                                    color: isSelected 
-                                        ? const Color(0xFFFFD700)
-                                        : Colors.white,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                                  style: AppText.title.bold.copyWith(color: isSelected 
+                                        ? AppColors.gold
+                                        : AppColors.textPrimary),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
                                   _getPackageDescription(package),
-                                  style: TextStyle(
-                                    color: Colors.white.withOpacity(0.7),
-                                    fontSize: 14,
-                                  ),
+                                  style: AppText.bodySmall,
                                 ),
                               ],
                             ),
                             Text(
                               _formatPrice(package),
-                              style: TextStyle(
-                                color: isSelected 
-                                    ? const Color(0xFFFFD700)
-                                    : Colors.white,
-                                fontSize: 24,
-                                fontWeight: FontWeight.bold,
-                              ),
+                              style: AppText.screenTitle.copyWith(color: isSelected 
+                                    ? AppColors.gold
+                                    : AppColors.textPrimary),
                             ),
                           ],
                         ),
-                        if (isWeekly)
+                        if (hasFreeTrial)
                           Positioned(
                             top: -8,
                             right: -8,
@@ -515,16 +487,12 @@ class _PaywallScreenState extends State<PaywallScreen> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFFFD700),
+                                color: AppColors.gold,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Text(
-                                '3 Gün Ücretsiz',
-                                style: TextStyle(
-                                  color: Colors.black,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
+                              child: Text(
+                                'Free trial',
+                                style: AppText.label.bold.onGold,
                               ),
                             ),
                           ),
@@ -540,30 +508,18 @@ class _PaywallScreenState extends State<PaywallScreen> {
           // Satın alma butonu
           ElevatedButton(
             onPressed: _isPurchasing ? null : _purchase,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFFFD700),
-              disabledBackgroundColor: Colors.grey,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(30),
-              ),
-            ),
             child: _isPurchasing
                 ? const SizedBox(
                     height: 20,
                     width: 20,
                     child: CircularProgressIndicator(
                       strokeWidth: 2,
-                      valueColor: AlwaysStoppedAnimation<Color>(Colors.black),
+                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.onGold),
                     ),
                   )
-                : const Text(
+                : Text(
                     'Get Premium',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: AppText.title.bold.onGold,
                   ),
           ),
           
@@ -577,12 +533,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                   ),
                 );
               },
-              child: Text(
+              child: const Text(
                 'Continue with Free Version',
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
-                  fontSize: 14,
-                ),
+                style: AppText.bodySmall,
               ),
             ),
           ],
@@ -597,12 +550,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 onPressed: () {
                   _launchURL('https://destiny-app-privacy-policy.notion.site/Terms-of-Service-2a1b4dd49e36804294abf32b7e9ff34b');
                 },
-                child: Text(
+                child: const Text(
                   'Terms',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
-                    fontSize: 14,
-                  ),
+                  style: AppText.bodySmall,
                 ),
               ),
               const SizedBox(width: 24),
@@ -610,12 +560,9 @@ class _PaywallScreenState extends State<PaywallScreen> {
                 onPressed: () {
                   _launchURL('https://destiny-app-privacy-policy.notion.site/Privacy-Policy-7c370a76cc224300a1fe330a1675ec3d?pvs=74');
                 },
-                child: Text(
+                child: const Text(
                   'Privacy',
-                  style: TextStyle(
-                    color: Colors.white.withOpacity(0.5),
-                    fontSize: 14,
-                  ),
+                  style: AppText.bodySmall,
                 ),
               ),
             ],
@@ -636,13 +583,13 @@ class _PaywallScreenState extends State<PaywallScreen> {
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFFD700),
+          decoration: const BoxDecoration(
+            color: AppColors.gold,
             shape: BoxShape.circle,
           ),
           child: Icon(
             icon,
-            color: Colors.black,
+            color: AppColors.onGold,
             size: 20,
           ),
         ),
@@ -653,18 +600,11 @@ class _PaywallScreenState extends State<PaywallScreen> {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: Color(0xFFFFD700),
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: AppText.bodySmall.semiBold.gold,
               ),
               Text(
                 description,
-                style: TextStyle(
-                  color: Colors.white.withOpacity(0.7),
-                  fontSize: 12,
-                ),
+                style: AppText.caption,
               ),
             ],
           ),
