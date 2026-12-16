@@ -65,7 +65,7 @@ class QuestionValidator {
       "Is this the right time to start a business?",
       "Should I pursue higher education?",
       "Will my relationship lead to marriage?",
-      "Should I make this important investment?",
+      "Will this relationship make me happy?",
       "Is this the right path for my career?",
     ];
 

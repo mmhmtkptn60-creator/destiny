@@ -127,7 +127,8 @@ class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderSt
                       );
                     },
                   ),
-                  _isPremium
+                  Flexible(
+                    child: _isPremium
                       ? Container(
                           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                           decoration: BoxDecoration(
@@ -142,6 +143,7 @@ class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderSt
                             ],
                           ),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
                                 Icons.workspace_premium,
@@ -149,9 +151,13 @@ class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderSt
                                 size: 16,
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                'Premium Oracle',
-                                style: AppText.bodySmall.bold.onGold,
+                              Flexible(
+                                child: Text(
+                                  'Premium Oracle',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.bodySmall.bold.onGold,
+                                ),
                               ),
                             ],
                           ),
@@ -167,6 +173,7 @@ class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderSt
                             ),
                           ),
                           child: Row(
+                            mainAxisSize: MainAxisSize.min,
                             children: [
                               const Icon(
                                 Icons.star_outline,
@@ -174,13 +181,18 @@ class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderSt
                                 size: 16,
                               ),
                               const SizedBox(width: 8),
-                              Text(
-                                'Destiny\'s Answer',
-                                style: AppText.bodySmall.semiBold.gold,
+                              Flexible(
+                                child: Text(
+                                  'Destiny\'s Answer',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppText.bodySmall.semiBold.gold,
+                                ),
                               ),
                             ],
                           ),
                         ),
+                  ),
                 ],
               ),
             ),
@@ -189,7 +201,9 @@ class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderSt
               child: SingleChildScrollView(
                 physics: const BouncingScrollPhysics(),
                 child: Padding(
-                  padding: const EdgeInsets.all(20),
+                  // Extra bottom space so the last card never sits flush
+                  // against the fixed Share / Ask Another Question bar.
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -311,101 +325,110 @@ class _AnswerScreenState extends State<AnswerScreen> with SingleTickerProviderSt
   // Free kullanıcılar için bulanık AI yorumu önizlemesi.
   // The text under the blur is a decorative placeholder: no AI call is made
   // for free users, so the preview costs nothing.
+  //
+  // The card's height comes from the lock, caption and button (the only
+  // non-positioned child), not from the placeholder text. Otherwise, on small
+  // screens or with large system fonts, the card grew taller than the visible
+  // area and its centred button ended up off screen.
   Widget _buildLockedAiPreview() {
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.card),
       child: Stack(
         children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(25),
-            decoration: AppDecorations.card,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '🔮 AI Interpretation',
-                  style: AppText.body.bold.gold,
+          // Placeholder reading, cut off at the card edge.
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: AppDecorations.card,
+              child: OverflowBox(
+                alignment: Alignment.topCenter,
+                maxHeight: double.infinity,
+                child: Padding(
+                  padding: const EdgeInsets.all(25),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '🔮 AI Interpretation',
+                        style: AppText.body.bold.gold,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        'The path you are asking about is already turning toward you. '
+                        'What you have been carrying quietly will soon find its answer, '
+                        'and the choice in front of you asks for courage more than certainty. '
+                        'Listen closely to what returns to your mind tonight.',
+                        style: AppText.title.copyWith(height: 1.6, fontWeight: FontWeight.w400),
+                      ),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'The path you are asking about is already turning toward you. '
-                  'What you have been carrying quietly will soon find its answer, '
-                  'and the choice in front of you asks for courage more than certainty. '
-                  'Listen closely to what returns to your mind tonight.',
-                  style: AppText.title.copyWith(height: 1.6, fontWeight: FontWeight.w400),
-                ),
-              ],
+              ),
             ),
           ),
           Positioned.fill(
             child: BackdropFilter(
               filter: ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: AppColors.veil,
-                  borderRadius: BorderRadius.circular(AppRadius.card),
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: AppColors.gold,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.gold.withValues(alpha: 0.35),
-                            blurRadius: 16,
-                            spreadRadius: 1,
-                          ),
-                        ],
-                      ),
-                      child: const Icon(
-                        Icons.lock_outline_rounded,
-                        color: AppColors.onGold,
-                        size: 24,
-                      ),
+              child: const DecoratedBox(
+                decoration: BoxDecoration(color: AppColors.veil),
+              ),
+            ),
+          ),
+          // Sizes the card.
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 24),
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold,
+                      shape: BoxShape.circle,
+                      boxShadow: AppDecorations.goldGlow(),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'An AI reading written for your exact question',
-                      textAlign: TextAlign.center,
-                      style: AppText.bodySmall.semiBold.primary,
+                    child: const Icon(
+                      Icons.lock_outline_rounded,
+                      color: AppColors.onGold,
+                      size: 24,
                     ),
-                    const SizedBox(height: 14),
-                    // Shrinks on narrow screens / large system fonts.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: GestureDetector(
-                        onTap: _openAiUnlockPaywall,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.gold,
-                            borderRadius: BorderRadius.circular(30),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.auto_awesome, color: AppColors.onGold, size: 18),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Unlock AI interpretation',
-                                style: AppText.body.heavy.onGold,
-                              ),
-                            ],
-                          ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'An AI reading written for your exact question',
+                    textAlign: TextAlign.center,
+                    style: AppText.bodySmall.semiBold.primary,
+                  ),
+                  const SizedBox(height: 14),
+                  // Shrinks on narrow screens / large system fonts.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: GestureDetector(
+                      onTap: _openAiUnlockPaywall,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.gold,
+                          borderRadius: BorderRadius.circular(AppRadius.button),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.auto_awesome, color: AppColors.onGold, size: 18),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Unlock AI interpretation',
+                              style: AppText.body.heavy.onGold,
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),
